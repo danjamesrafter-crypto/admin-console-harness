@@ -1,7 +1,16 @@
 {
-  "name": "admin-console-prototype",
-  "version": "0.9.0",
+  "name": "admin-console-harness",
+  "version": "1.0.0",
   "private": true,
-  "description": "Admin Console: clickable prototype of a Flywheel site admin app with a guided first-run setup. Demo data only; contains no data.",
-  "devDependencies": { "esbuild": "0.24.0", "react": "18.3.1", "react-dom": "18.3.1" }
+  "description": "Admin Console: Flywheel extension-app harness for site setup (people, data in, de-ID, scanners, gears, tags, apps, usage). Contains no data.",
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "scripts": {
+    "build": "./build.sh",
+    "release": "./build.sh --release",
+    "test": "node test/live.js && node test/flow.js"
+  }
 }

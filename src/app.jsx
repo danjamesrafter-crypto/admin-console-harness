@@ -1,9 +1,25 @@
 import { FermiView } from './fermi.jsx';
+import { connect, makeApi, loadLive, createGroup, addPerson, addGroupTags, createTestProject, probeWrites, DIAG, note, errText } from './live.js';
 import { ME, SITE, STEPS, PHASES, OWNERS, TEMPLATES, ACCESS, INGEST, MODALITIES, FILETYPES, TAS, STORAGE_PROVIDERS, DEID_TEMPLATES, DEID_FIELDS, DEID_ACTIONS, GEAR_CATALOG, GEAR_JOBS, APP_CATALOG, FEATURES, USAGE, TAG_SUGGESTIONS, makeState } from './data.js';
 
 const V = window.FlywheelVisionDesignSystem_6c883d;
 const { Navbar, NavbarHeader, NavbarItem, NavbarDivider, NavbarSpacer, IconButton, Button, Tag, Typography, TextInput, TextArea, Select, SelectItem, Table, PanelLayout, AlertPanel, Dialog, Tooltip, Switch, Checkbox, ContextLayout, Snackbar, SnackbarContainer, ProgressBar, ProgressSpinner, Icon, Avatar, ContainedRadio, ContainedRadioGroup, DropdownMenu, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } = V;
 const { useState, useEffect, useMemo, useRef } = React;
+// Live mode: set at boot when the app runs inside Flywheel. LIVE = { ext, api, user, data, host }.
+let LIVE = null;
+const siteOrigin = () => { try { const a = location.ancestorOrigins; if (a && a.length) return a[a.length - 1]; } catch (e) {} try { return new URL(document.referrer).origin; } catch (e) {} return 'https://' + SITE.host; };
+// Setup answers that Flywheel has no API for yet (use case, data, ways in, skipped/assigned steps, simulated steps)
+// are kept per site in this browser, so the page remembers where you were. Live data always comes from the API.
+const PROGRESS_KEYS = ['template', 'data', 'ingest', 'skipped', 'assigned', 'storages', 'profiles', 'devices', 'apps', 'report', 'ticket', 'ticketLater', 'testProject', 'peopleLater', 'storageLater', 'scannersLater', 'fermiBurned', 'support', 'setupGroup', 'gearPrefs'];
+const progressKey = () => 'admin-console-progress:' + (LIVE?.host || 'demo');
+const loadProgress = () => { try { return JSON.parse(localStorage.getItem(progressKey()) || '{}'); } catch (e) { return {}; } };
+const saveProgress = (s) => { try { localStorage.setItem(progressKey(), JSON.stringify(Object.fromEntries(PROGRESS_KEYS.map((k) => [k, s[k]])))); } catch (e) {} };
+function liveState(d, prog = loadProgress()) {
+  const base = makeState('new');
+  const gearPrefs = prog.gearPrefs || {};
+  return { ...base, ...prog, groups: d.groups, users: d.users, tags: d.tags, features: { ...base.features, ...Object.fromEntries(Object.entries(d.features).filter(([, v]) => v != null)) },
+    gears: d.gears.map((g) => ({ ...g, ...(gearPrefs[g.k] || {}) })), skipped: prog.skipped || {}, assigned: prog.assigned || {}, support: prog.support || {}, live: true };
+}
 
 const APP = { name: 'Admin Console', version: __VERSION__, built: __BUILT__, commit: __COMMIT__ };
 const MAP_URL = 'https://claude.ai/artifact/8YHya8i4PijhYDTTPwRKfR';
@@ -51,7 +67,7 @@ function SiteFeaturesCard({ site, setSite, toast, openTicket, all }) {
   const [checked, setChecked] = useState('just now');
   const rows = FEATURES.filter((f) => featureNeed(site, f));
   const off = offNeeded(site);
-  return <Card title="Site Features" sub={<>Checked {checked} · <span style={mono}>GET /api/config</span> (demo)</>} actions={<Button size="small" variant="ghost" color="slate" startIcon="refresh" onClick={() => { setChecked('just now'); toast(`Checked ${rows.length} features: ${off.length ? off.length + ' off' : 'all on'}`); }}>Re-Check</Button>}>
+  return <Card title="Site Features" sub={<>Checked {checked} · <span style={mono}>GET /api/config</span> {LIVE ? '(live; flag names to confirm)' : '(demo)'}</>} actions={<Button size="small" variant="ghost" color="slate" startIcon="refresh" onClick={() => { setChecked('just now'); toast(`Checked ${rows.length} features: ${off.length ? off.length + ' off' : 'all on'}`); }}>Re-Check</Button>}>
     <div className="ac-col" style={{ gap: 12 }}>
       {rows.map((f) => { const st = featureState(site, f); return (
         <div key={f.k} className="ac-sup">
@@ -236,7 +252,7 @@ function PeopleWizard({ site, onClose, done }) {
   const gidOk = /^[a-z0-9][a-z0-9-_]{1,31}$/.test(gid) && !groups.some((x) => x._id === gid);
   const projOf = (r) => isSiteWide(r.k) ? r.project : g.projects.length ? `${r.project.replace(', every project in the group', '')} on ${g.projects.join(', ')}, and new projects` : `${r.project.replace(', every project in the group', '')} on every project created in ${g.label || 'the group'}`;
   return <Wizard title="Invite People" icon="add-user" onClose={onClose} finishLabel={`${isNew ? 'Create Group And ' : ''}Send ${list.length || ''} Invite${list.length === 1 ? '' : 's'}`}
-    onFinish={() => done(list.map((e) => ({ _id: e, status: 'invited', access: roleOf(e), scope: isSiteWide(roleOf(e)) ? 'Site' : g.label, source: 'Template' })), isNew ? { _id: gid, label: gname, projects: [] } : null)}
+    onFinish={() => done(list.map((e) => ({ _id: e, status: 'invited', access: roleOf(e), scope: isSiteWide(roleOf(e)) ? 'Site' : g.label, source: 'Template' })), isNew ? { _id: gid, label: gname, projects: [] } : null, g?._id)}
     steps={[
       { t: 'Group', valid: !isNew || (gname.trim().length > 1 && gidOk), body: <div className="ac-col">
         <Typography variant="h4">{groups.length ? 'Which group are they joining?' : 'First, create a group'}</Typography>
@@ -252,7 +268,7 @@ function PeopleWizard({ site, onClose, done }) {
         {ucOf(site) && <AlertPanel severity="info" title={`Suggested for ${ucOf(site).title}`} description={ucOf(site).shape} />}
         {isNew && <Typography variant="p4" color="muted">Projects come later: study admins create them in Trial Builder. Roles you give here apply to every project the group gets.</Typography>}
       </div> },
-      { t: 'Who', valid: list.length > 0, skip: { label: isNew ? 'Just Create The Group' : 'Skip Inviting For Now', onClick: () => done([], isNew ? { _id: gid, label: gname, projects: [] } : null) }, body: <div className="ac-col">
+      { t: 'Who', valid: list.length > 0, skip: { label: isNew ? 'Just Create The Group' : 'Skip Inviting For Now', onClick: () => done([], isNew ? { _id: gid, label: gname, projects: [] } : null, g?._id) }, body: <div className="ac-col">
         <Typography variant="h4">Who are you inviting to {g.label || 'the group'}?</Typography>
         <Field label="Email Addresses" hint="Paste several at once, separated by commas or new lines. You can give each person a different role on the next step.">
           <TextArea name="emails" rows={4} fullWidth placeholder="priya.n@site.example, marco.r@site.example" value={emails} onChange={(e) => setEmails(e?.target ? e.target.value : e)} />
@@ -817,7 +833,7 @@ function DataQuestion({ site, setSite, toast }) {
   );
 }
 
-function GetStarted({ site, setSite, viewAs, open, assign, toast, go }) {
+function GetStarted({ site, setSite, viewAs, open, assign, toast, go, createTP }) {
   const statuses = STEPS.map((s) => stepStatus(site, s.k));
   const doneN = statuses.filter((x) => x === 'done' || x === 'skipped').length;
   const nextIdx = statuses.findIndex((x, i) => x === 'todo' && !(STEPS[i].needs && stepStatus(site, STEPS[i].needs) !== 'done'));
@@ -861,7 +877,7 @@ function GetStarted({ site, setSite, viewAs, open, assign, toast, go }) {
           <p className="ac-lead">{all ? 'Study admins can now create studies in Trial Builder, and data that arrives is de-identified, classified and checked.' : !asked && site.template ? 'Next, tell us about the data, so we can suggest the right gears and de-ID profile.' : !asked ? 'First, tell us what the site is for. We use it to suggest how to organise groups and projects, who gets which role, and which of the seven areas you can skip.' : 'Seven areas, in an order that keeps patient data protected before any arrives. Hand any step to the person who owns it; they get a setup page with just that step.'}</p>
           <div className="ac-row" style={{ marginTop: 14, gap: 12 }}>
             {!all && asked && next && <Button startIcon={next.icon} onClick={() => open(next.k)}>{statuses.every((x) => x !== 'done') ? 'Start With ' : 'Continue: '}{next.short}</Button>}
-            {all && (site.testProject ? <Button startIcon="open" onClick={() => go('core')}>Open Test Project</Button> : <Button startIcon="folder-add" onClick={() => setTpOpen(true)}>Create Your Test Project</Button>)}
+            {all && (site.testProject ? <Button startIcon="open" onClick={() => site.live ? window.open(coreUrl(site.testProject), '_blank', 'noopener') : go('core')}>Open Test Project</Button> : <Button startIcon="folder-add" onClick={() => setTpOpen(true)}>Create Your Test Project</Button>)}
             {all && !site.ticket && <Button variant="outlined" startIcon="email" onClick={() => setTicket(true)}>Send Next Steps To Flywheel Support</Button>}
             {all && site.ticket && <Button startIcon="speed-dashboard" variant="outlined" onClick={() => go('usage')}>Open Usage</Button>}
             <Button variant={firstTime && !asked ? 'outlined' : 'ghost'} color={firstTime && !asked ? 'primary' : 'slate'} startIcon="video-player-controls" onClick={() => setHow(true)}>How Do People Use Flywheel?</Button>
@@ -889,7 +905,7 @@ function GetStarted({ site, setSite, viewAs, open, assign, toast, go }) {
       )}
       {how && <HowDialog onClose={() => setHow(false)} />}
       {ticket && <TicketDialog site={site} onClose={() => { setTicket(false); if (all) { setSite({ ...site, ticketLater: true }); if (!site.testProject) setTpOpen(true); } }} send={sendTicket} />}
-      {tpOpen && <TestProjectDialog site={site} onClose={() => setTpOpen(false)} done={(tp) => { setSite((s) => ({ ...s, testProject: tp })); setTpOpen(false); go('core'); }} />}
+      {tpOpen && <TestProjectDialog site={site} create={site.live ? createTP : undefined} onClose={() => setTpOpen(false)} done={(tp) => { setSite((s) => ({ ...s, testProject: tp })); setTpOpen(false); if (site.live) { window.open(coreUrl(tp), '_blank', 'noopener'); return; } go('core'); }} />}
       {site.template && !site.data && !all && <DataQuestion site={site} setSite={setSite} toast={toast} />}
       {tpl && !all && <div className="ac-row ac-tplbar"><Icon name={tpl.icon} color="secondary" size="small" decorative /><span>Set up for <b>{tpl.title}</b>{site.data && dataSummary(site.data) ? <> with <b>{dataSummary(site.data)}</b></> : ''}. {tpl.shape}</span><Button size="small" variant="ghost" color="slate" onClick={() => setSite({ ...site, template: null, data: null, skipped: Object.fromEntries(Object.entries(site.skipped).filter(([k]) => !tpl.skip.includes(k))) })}>Change</Button></div>}
 
@@ -1051,20 +1067,37 @@ function UsagePage({ site, start }) {
 }
 
 // ---------- info panel ----------
-function InfoPanel({ onClose, kind, viewAs }) {
+function Diagnostics({ refresh }) {
+  const [, force] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const calls = DIAG.calls.slice(-40).reverse();
+  return <div className="ac-sect"><Typography variant="h5" color="muted">Diagnostics</Typography>
+    <div className="ac-row" style={{ flexWrap: 'wrap' }}><Button size="small" variant="outlined" color="slate" startIcon="refresh" onClick={async () => { await refresh(); force((x) => x + 1); }}>Reload Site Data</Button>
+      <Button size="small" variant="outlined" color="slate" disabled={busy} onClick={async () => { setBusy(true); await probeWrites(LIVE.ext); setBusy(false); force((x) => x + 1); }}>{busy ? 'Probing...' : 'Probe Write Access'}</Button></div>
+    {DIAG.probes.length > 0 && <ul className="ac-diag">{DIAG.probes.map((p) => <li key={p}>{p}</li>)}</ul>}
+    <Typography variant="p4" color="light">{DIAG.calls.length} calls, {DIAG.calls.filter((c) => c.status === 'ERR').length} failed. Newest first.</Typography>
+    <ul className="ac-diag">{calls.map((c, i) => <li key={i} className={c.status === 'ERR' ? 'err' : ''}>{c.method} {c.path} · {c.status} · {c.ms} ms{c.error ? ` · ${c.error.slice(0, 120)}` : ''}</li>)}</ul>
+    <Typography variant="p4" color="light">Notes</Typography>
+    <ul className="ac-diag">{DIAG.notes.slice(-30).reverse().map((n, i) => <li key={i}>{n}</li>)}</ul>
+  </div>;
+}
+function InfoPanel({ onClose, kind, viewAs, refresh }) {
+  const live = kind === 'live';
   return (
     <PanelLayout width="360px" border="left" header={<div className="ac-panel-h"><Typography variant="h3">Info</Typography><IconButton icon="close" size="small" color="slate" aria-label="Close panel" onClick={onClose} /></div>}>
       <div className="ac-panel-b">
         <div className="ac-sect"><Typography variant="h5" color="muted">Context</Typography>
-          <div className="ac-kv"><span>Site</span><span>{SITE.name} (fictional)</span></div>
+          <div className="ac-kv"><span>Site</span><span>{live ? LIVE.host : `${SITE.name} (fictional)`}</span></div>
+          {LIVE && <div className="ac-kv"><span>Signed In As</span><span>{LIVE.user?.id || LIVE.user?.email || 'unknown'}</span></div>}
           <div className="ac-kv"><span>Viewing As</span><span>{OWNERS[viewAs].title}</span></div>
-          <div className="ac-kv"><span>Demo State</span><span>{{ new: 'New site', partial: 'Part set up', done: 'Set up' }[kind]}</span></div>
+          <div className="ac-kv"><span>State</span><span>{{ live: 'This site, live', new: 'Demo: new site', partial: 'Demo: part set up', done: 'Demo: set up' }[kind]}</span></div>
         </div>
         <div className="ac-sect"><Typography variant="h5" color="muted">Application</Typography>
           <div className="ac-kv"><span>App</span><span style={mono}>admin-console/{APP.version}</span></div>
           <div className="ac-kv"><span>Build</span><span style={mono}>{APP.commit} · {APP.built}</span></div>
-          <div className="ac-kv"><span>Mode</span><Tag title="Demo Data" color="orange" /></div>
-          <div className="ac-kv"><span>Tier</span><span>Concept · clickable prototype</span></div>
+          <div className="ac-kv"><span>Mode</span>{live ? <Tag title="Live" color="green" /> : <Tag title="Demo Data" color="orange" />}</div>
+          <div className="ac-kv"><span>Tier</span><span>Research Preview</span></div>
+          <div className="ac-kv"><span>Source</span><a href="https://github.com/danjamesrafter-crypto/admin-console-harness" target="_blank" rel="noopener noreferrer">admin-console-harness</a></div>
           <div className="ac-kv"><span>Based On</span><a href={MAP_URL} target="_blank" rel="noopener noreferrer">Flywheel persona workflow map</a></div>
         </div>
         <div className="ac-sect"><Typography variant="h5" color="muted">Method</Typography>
@@ -1076,12 +1109,15 @@ function InfoPanel({ onClose, kind, viewAs }) {
           </ul>
         </div>
         <div className="ac-sect"><Typography variant="h5" color="muted">Data</Typography>
-          <div className="ac-kv"><span>All data</span><span>Synthetic. People, devices, buckets and usage are made up.</span></div>
+          {live ? <><div className="ac-kv"><span>Live</span><span>Groups, people, roles, projects, installed gears, group tags and site config, read now through the extension SDK as you.</span></div>
+            <div className="ac-kv"><span>This browser</span><span>Your setup answers and the simulated steps (de-ID, ways in, scanners, apps, usage, ticket).</span></div></>
+          : <div className="ac-kv"><span>All data</span><span>Synthetic. People, devices, buckets and usage are made up.</span></div>}
         </div>
+        {LIVE && <Diagnostics refresh={refresh} />}
         <div className="ac-sect"><Typography variant="h5" color="muted">Libraries</Typography>
           <div className="ac-kv"><span><a href="https://react.dev" target="_blank" rel="noopener noreferrer">React</a></span><span>{React.version} · MIT</span></div>
           <div className="ac-kv"><span>Flywheel Vision Design System</span><span>vision-react bundle · Flywheel</span></div>
-          <div className="ac-kv"><span>Flywheel Extension SDK</span><span>not loaded (demo)</span></div>
+          <div className="ac-kv"><span>Flywheel Extension SDK</span><span>{LIVE ? '0.14.9' : 'not loaded (demo)'}</span></div>
           <div className="ac-kv"><span>Build tool</span><span>esbuild</span></div>
         </div>
       </div>
@@ -1093,34 +1129,43 @@ function InfoPanel({ onClose, kind, viewAs }) {
 // ---------- end of setup: a test project, then hand off to Core ----------
 const JOB_ORDER = ['fmi', 'classifier', 'thumbs', 'dicomqc', 'dcm2niix', 'totalseg', 'radiomics'];
 const installedGears = (site) => GEAR_CATALOG.filter((g) => site.gears.some((x) => x.k === g.k));
-const coreUrl = (tp) => `https://${SITE.host}/#/projects/${tp.id}/sessions`;
-function TestProjectDialog({ site, onClose, done }) {
+const coreUrl = (tp) => `${LIVE ? siteOrigin() : 'https://' + SITE.host}/#/projects/${tp.id}/sessions`;
+function TestProjectDialog({ site, onClose, done, create }) {
   const groups = site.groups.length ? site.groups : [{ _id: 'default', label: 'Your Group' }];
   const [gid, setGid] = useState(groups[0]._id);
   const g = groups.find((x) => x._id === gid);
   const [label, setLabel] = useState('Test Project');
   const [sample, setSample] = useState(true);
   const [phase, setPhase] = useState('form');
+  const [made, setMade] = useState(null);
+  const [err, setErr] = useState(null);
   const prof = site.profiles.find((p) => p.signed);
   const gears = installedGears(site);
   const rules = site.gears.some((x) => x.rules) ? ruleList(gears).length : 0;
   const people = site.users.filter((u) => u.scope === g.label).length;
-  const tp = { id: '6759c1e2a4f0b3', label, group: g.label, sample, at: 'today' };
+  const tp = { id: '6759c1e2a4f0b3', label, group: g.label, gid: g._id, sample: LIVE ? false : sample, at: new Date().toISOString().slice(0, 10) };
   const items = [`Create ${label} in ${g.label}`, prof ? `Apply de-ID profile: ${prof.label}` : 'No de-ID profile to apply (skipped)', rules ? `Add ${rules} gear rules` : 'No gear rules (turned off)', `Give access to ${people} ${people === 1 ? 'person' : 'people'} in ${g.label}`].concat(sample ? ['Load a synthetic sample: 1 subject, 1 CT session (no real patient data)'] : []);
   return <Dialog open title="Try It Out: Your Test Project" icon="folder-add" width="medium" onClose={onClose}
-    actions={phase === 'form' ? <><Button variant="ghost" color="slate" onClick={onClose}>Not Now</Button><Button startIcon="folder-add" disabled={!label.trim()} onClick={() => setPhase('run')}>Create Test Project</Button></>
-      : <Button startIcon="open" disabled={phase !== 'ok'} onClick={() => done(tp)}>Open It In Flywheel</Button>}>
+    actions={phase === 'form' ? <><Button variant="ghost" color="slate" onClick={onClose}>Not Now</Button><Button startIcon="folder-add" disabled={!label.trim()} onClick={async () => {
+        if (!create) return setPhase('run');
+        setPhase('saving'); setErr(null);
+        try { setMade(await create({ ...tp })); setPhase('run'); } catch (e) { setErr(errText(e)); setPhase('form'); }
+      }}>Create Test Project</Button></>
+      : phase === 'saving' ? <Button disabled startIcon="clock-history">Creating In Flywheel...</Button>
+      : <Button startIcon="open" disabled={phase !== 'ok'} onClick={() => done(made ? { ...tp, id: made._id, rules: made.rules } : tp)}>Open It In Flywheel</Button>}>
     <div className="ac-col">
-      {phase === 'form' ? <>
+      {err && <AlertPanel severity="error" title="Flywheel didn't create the project" description={err} />}
+      {phase === 'form' || phase === 'saving' ? <>
         <Typography variant="p4" color="muted">Everything you just set up comes together in one project, so you can see it working before real data arrives. Delete it whenever you like.</Typography>
         <div className="ac-row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <Field label="Group"><Select name="tpg" value={gid} onChange={setGid} width={240}>{groups.map((x) => <SelectItem key={x._id} value={x._id}>{x.label}</SelectItem>)}</Select></Field>
           <Field label="Project Name"><TextInput name="tpn" value={label} onChange={setLabel} width={240} /></Field>
         </div>
         <ul className="ac-ul">{items.slice(1).map((t) => <li key={t}>{t}</li>)}</ul>
-        <Checkbox title="Load a small synthetic sample so you can watch the rules run" checked={sample} onChange={setSample} />
+        {LIVE ? <Typography variant="p4" color="muted">Live: this creates a real project in {g.label} on this site, tagged test-data, with a rule for each picked gear that's installed here. Upload a synthetic sample to it yourself to watch the rules run.</Typography>
+          : <Checkbox title="Load a small synthetic sample so you can watch the rules run" checked={sample} onChange={setSample} />}
       </> : <>
-        <Checks items={items} onDone={() => setPhase('ok')} />
+        <Checks items={made ? [`Created ${label} in ${g.label}`, 'Tagged test-data', `${made.rules.length} gear rule${made.rules.length === 1 ? '' : 's'} added`, 'Access comes from the group'] : items} onDone={() => setPhase('ok')} />
         {phase === 'ok' && <AlertPanel severity="success" title="Test project ready" description="Next you land on the project page in Flywheel, where the sample is already being processed." />}
       </>}
     </div>
@@ -1167,9 +1212,11 @@ const AREAS = ['people', 'ingest', 'deid', 'scanners', 'gears', 'apps', 'usage']
 function App() {
   const [route, nav] = useHashRoute();
   const page = AREAS.includes(route) || route === 'core' ? route : 'start';
-  const initKind = (location.search.match(/state=(new|partial|done)/) || [])[1] || 'new';
+  const initKind = LIVE ? 'live' : (location.search.match(/state=(new|partial|done)/) || [])[1] || 'new';
   const [kind, setKind] = useState(initKind);
-  const [site, setSite] = useState(() => makeState(initKind));
+  const [site, setSite] = useState(() => initKind === 'live' ? liveState(LIVE.data) : makeState(initKind));
+  const live = kind === 'live';
+  useEffect(() => { if (live) saveProgress(site); }, [site, live]);
   const [viewAs, setViewAs] = useState('admin');
   const [wiz, setWiz] = useState(null);
   const [assignK, setAssignK] = useState(null);
@@ -1180,17 +1227,44 @@ function App() {
   const [toasts, setToasts] = useState([]);
   useEffect(() => { document.documentElement.className = dark ? 'vision-dark' : 'vision-light'; document.documentElement.dataset.mode = dark ? 'dark' : 'light'; }, [dark]);
   const toast = (title, severity = 'success') => { const id = Math.random(); setToasts((t) => [...t, { id, title, severity }]); setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000); };
-  const changeKind = (k) => { setKind(k); setSite(makeState(k)); };
+  const changeKind = (k) => { setKind(k); setSite(k === 'live' ? liveState(LIVE.data) : makeState(k)); };
+  // Re-read the site after a live write; keep this browser's setup answers.
+  const refreshLive = async () => { try { LIVE.data = await loadLive(LIVE.api, LIVE.user); setSite((s) => liveState(LIVE.data, Object.fromEntries(PROGRESS_KEYS.map((k) => [k, s[k]])))); } catch (e) { toast('Could not refresh from Flywheel: ' + errText(e), 'error'); } };
+  const liveFail = (what, e) => { note(`${what} failed: ${errText(e)}`); toast(`${what} failed: ${errText(e).slice(0, 140)}`, 'error'); };
+  const setupGroup = (s) => s.setupGroup || s.groups.find((g) => !['unknown', 'default'].includes(g._id))?._id || s.groups[0]?._id;
+  async function livePeople(us, ng, gid) {
+    setWiz(null); toast('Saving to Flywheel...', 'info');
+    try {
+      if (ng) await createGroup(LIVE.api, ng);
+      const failed = [];
+      for (const u of us) { try { await addPerson(LIVE.api, { email: u._id, access: u.access, group: gid, permStyle: LIVE.data.permStyle, roles: LIVE.data.roles }); } catch (e) { failed.push(u._id); note(`add ${u._id}: ${errText(e)}`); } }
+      setSite((s) => ({ ...s, setupGroup: gid || s.setupGroup, peopleLater: !us.length || s.peopleLater, assigned: { ...s.assigned, people: undefined }, skipped: { ...s.skipped, people: false } }));
+      await refreshLive();
+      toast(failed.length ? `${failed.length} of ${us.length} people could not be added (see Info › Diagnostics)` : `${ng ? `Group ${ng.label} created. ` : ''}${us.length ? `${us.length} ${us.length === 1 ? 'person' : 'people'} added` : 'Invite people any time.'}`, failed.length ? 'warning' : 'success');
+    } catch (e) { liveFail(ng ? `Creating group ${ng._id}` : 'Adding people', e); }
+  }
+  async function liveGears(gs, tg) {
+    setWiz(null);
+    const missing = gs.filter((g) => !site.gears.some((x) => x.k === g.k && x.live));
+    const gid = setupGroup(site);
+    try {
+      const added = gid ? await addGroupTags(LIVE.api, gid, tg, LIVE.data.groups.find((g) => g._id === gid)?.tags || []) : [];
+      setSite((s) => ({ ...s, gearPrefs: { ...(s.gearPrefs || {}), ...Object.fromEntries(gs.map((g) => [g.k, { who: g.who, rules: g.rules }])) }, assigned: { ...s.assigned, gears: undefined }, skipped: { ...s.skipped, gears: false } }));
+      await refreshLive();
+      toast(`${added.length} tag${added.length === 1 ? '' : 's'} added to ${gid}.${missing.length ? ` ${missing.length} picked gear${missing.length === 1 ? ' isn\'t' : 's aren\'t'} installed here yet: install from Gear Discovery.` : ''}`, missing.length ? 'warning' : 'success');
+    } catch (e) { liveFail('Adding tags', e); }
+  }
+  const liveTestProject = async (tp) => createTestProject(LIVE.api, { group: tp.gid, label: tp.label, gears: site.gears.filter((g) => g.rules !== false) });
 
   const open = (k, review) => { if (review && k !== 'deid') { nav(k); return; } if (review && k === 'deid' && stepStatus(site, 'deid') === 'done') { nav(k); return; } nav(k === 'usage' && site.report ? 'usage' : page === 'start' ? 'start' : k); setWiz(k); };
   const finish = (k, patch, msg) => { setSite((s) => { const p = patch(s); return { ...s, ...p, assigned: { ...s.assigned, [k]: undefined }, skipped: { ...(p.skipped || s.skipped), [k]: false } }; }); setWiz(null); toast(msg); };
   const W = {
-    people: <PeopleWizard site={site} onClose={() => setWiz(null)} done={(us, ng) => finish('people', (s) => ({ users: [...s.users, ...us], groups: ng ? [...s.groups, ng] : s.groups, peopleLater: !us.length || s.peopleLater }), us.length ? `${ng ? `Group ${ng.label} created, ` : ''}${us.length} invite${us.length > 1 ? 's' : ''} sent` : `${ng ? `Group ${ng.label} created. ` : ''}Invite people any time from People And Access.`)} />,
+    people: <PeopleWizard site={site} onClose={() => setWiz(null)} done={(us, ng, gid) => live ? livePeople(us, ng, gid) : finish('people', (s) => ({ users: [...s.users, ...us], groups: ng ? [...s.groups, ng] : s.groups, peopleLater: !us.length || s.peopleLater }), us.length ? `${ng ? `Group ${ng.label} created, ` : ''}${us.length} invite${us.length > 1 ? 's' : ''} sent` : `${ng ? `Group ${ng.label} created. ` : ''}Invite people any time from People And Access.`)} />,
     ingest: <IngestWizard site={site} onClose={() => setWiz(null)} done={(pick) => { const needCloud = pick.includes('cloud') && !site.storages.length; finish('ingest', (s) => ({ ingest: pick, skipped: { ...s.skipped, scanners: !pick.includes('scanner') && !s.devices.length } }), `${pick.length} way${pick.length > 1 ? 's' : ''} in saved`); if (needCloud) setTimeout(() => setWiz('storage'), 50); }} />,
     storage: <StorageWizard site={site} onClose={() => setWiz(null)} onSkip={() => finish('ingest', () => ({ storageLater: true }), 'Bucket skipped for now. Connect it any time from Data In.')} done={(x) => finish('ingest', (s) => ({ storages: [...s.storages, x] }), `${x.label} connected`)} />,
     deid: <DeidWizard site={site} viewAs={viewAs} onClose={() => setWiz(null)} done={(p) => finish('deid', (s) => ({ profiles: [p, ...s.profiles.filter((x) => x.signed)] }), `${p.label} signed and applied`)} />,
     scanners: <ScannerWizard site={site} onClose={() => setWiz(null)} onSkip={() => { setSite((s) => ({ ...s, skipped: { ...s.skipped, scanners: true }, scannersLater: true })); setWiz(null); toast('Scanners skipped for now. DICOM receive stays in your next-steps ticket.'); }} done={(d) => finish('scanners', (s) => ({ devices: [...s.devices, d] }), `${d.label} is sending`)} />,
-    gears: <GearsWizard site={site} onClose={() => setWiz(null)} done={(gs, tg = []) => finish('gears', (s) => ({ gears: [...s.gears.filter((g) => !gs.some((x) => x.k === g.k)), ...gs], tags: [...new Set([...(s.tags || []), ...tg])] }), `${gs.length} gears installed, ${tg.length} tags added`)} />,
+    gears: <GearsWizard site={site} onClose={() => setWiz(null)} done={(gs, tg = []) => live ? liveGears(gs, tg) : finish('gears', (s) => ({ gears: [...s.gears.filter((g) => !gs.some((x) => x.k === g.k)), ...gs], tags: [...new Set([...(s.tags || []), ...tg])] }), `${gs.length} gears installed, ${tg.length} tags added`)} />,
     apps: <AppsWizard site={site} onClose={() => setWiz(null)} done={(as) => finish('apps', (s) => ({ apps: [...s.apps.filter((a) => !as.some((x) => x.k === a.k)), ...as] }), `${as.length} apps turned on`)} />,
     usage: <ReportDialog onClose={() => setWiz(null)} done={(r) => finish('usage', () => ({ report: r }), 'Monthly usage report set up')} />,
   };
@@ -1206,7 +1280,7 @@ function App() {
   else if (page === 'apps') body = <AppsPage site={site} start={start('apps')} />;
   else if (page === 'usage') body = <UsagePage site={site} start={start('usage')} />;
   else if (page === 'core') body = <CoreProjectPage site={site} back={() => nav('start')} />;
-  else if (mode === 'fermi' && viewAs === 'admin') body = <div className="ac-page fm-page">
+  else if (mode === 'fermi' && viewAs === 'admin' && !live) body = <div className="ac-page fm-page">
     <div className="fm-wrap">
       <FermiView key={kind} site={site} setSite={setSite} finish={finish} toast={toast} go={nav} openWizard={(k) => { setMode('ui'); setWiz(k); }}
         helpers={{ stepStatus, suggestGears, suggestDeid, offNeeded, ruleList, burnedDefault, suggestTags }} />
@@ -1219,7 +1293,7 @@ function App() {
       </div>
     </div>
   </div>;
-  else body = <GetStarted site={site} setSite={setSite} viewAs={viewAs} open={open} assign={setAssignK} toast={toast} go={nav} />;
+  else body = <>{live && viewAs === 'admin' && <div className="ac-page" style={{ paddingBottom: 0 }}><AlertPanel severity="info" title="Live on this site" description="Real changes, as you: create group, add people, group tags, test project and its gear rules. Still simulated in this version (kept in this browser only): de-ID profiles, ways in and buckets, scanners, gear installs, apps, the usage report and the support ticket." /></div>}<GetStarted site={site} setSite={setSite} viewAs={viewAs} open={open} assign={setAssignK} toast={toast} go={nav} createTP={liveTestProject} /></>;
 
   const brand = (
     <div className="ac-brand">
@@ -1262,14 +1336,15 @@ function App() {
           <div className="ac-row" style={{ minWidth: 0 }}>
             <Typography variant="h3" color="light">Admin</Typography><span style={{ color: 'var(--typography-light)' }}>/</span>
             <Typography variant="h3">{page === 'start' ? (doneN === STEPS.length ? 'Overview' : 'Get Started') : page === 'core' ? 'Test Project' : byK(page).short}</Typography>
-            <Tag title="Demo Data" color="orange" />
+            {live ? <Tag title={`Live · ${LIVE.host.split('.')[0]}`} color="green" icon="done-check" /> : <Tag title="Demo Data" color="orange" />}
           </div>
           <div className="ac-row">
-            {page === 'start' && viewAs === 'admin' && <div className="fm-toggle" role="radiogroup" aria-label="Setup mode">
+            {page === 'start' && viewAs === 'admin' && !live && <div className="fm-toggle" role="radiogroup" aria-label="Setup mode">
               <button role="radio" aria-checked={mode === 'ui'} className={mode === 'ui' ? 'on' : ''} onClick={() => setMode('ui')}><Icon name="checklist" size="small" color={mode === 'ui' ? 'primary' : 'slate'} decorative />Guided Setup</button>
               <button role="radio" aria-checked={mode === 'fermi'} className={mode === 'fermi' ? 'on' : ''} onClick={() => setMode('fermi')}><Icon name="star-ai-artificial-intelligence" size="small" color={mode === 'fermi' ? 'secondary' : 'slate'} decorative />Ask Fermi</button>
             </div>}
             <Select name="state" size="compact" width={170} value={kind} onChange={changeKind} aria-label="Demo site state">
+              {LIVE && <SelectItem value="live" icon="done-check">This Site (Live)</SelectItem>}
               <SelectItem value="new" icon="flag">New Site</SelectItem>
               <SelectItem value="partial" icon="clock-history">Part Set Up</SelectItem>
               <SelectItem value="done" icon="done-check">Set Up</SelectItem>
@@ -1282,8 +1357,8 @@ function App() {
           </div>
         </div>
         <div className="ac-body">
-          <div className="ac-scroll">{body}<div className="ac-foot">admin-console/{APP.version} ({APP.commit}) · Concept · Demo data, fictional site</div></div>
-          {info && <div className="ac-side"><InfoPanel onClose={() => setInfo(false)} kind={kind} viewAs={viewAs} /></div>}
+          <div className="ac-scroll">{body}<div className="ac-foot">admin-console/{APP.version} ({APP.commit}) · Research Preview · {live ? `Live: ${LIVE.host}` : 'Demo data, fictional site'}</div></div>
+          {info && <div className="ac-side"><InfoPanel onClose={() => setInfo(false)} kind={kind} viewAs={viewAs} refresh={refreshLive} /></div>}
         </div>
       </div>
       {wiz && W[wiz]}
@@ -1293,4 +1368,29 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+function Splash({ msg, error, onDemo }) {
+  return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <ContextLayout icon={error ? 'warning' : 'setting-gear'} iconColor={error ? 'orange' : 'primary'} title={error ? 'Open Admin Console from Flywheel' : 'Admin Console'} description={error || msg}>
+      {error ? <Button variant="outlined" onClick={onDemo}>See The Demo</Button> : <ProgressBar mode="indeterminate" value={0} />}
+    </ContextLayout></div>;
+}
+async function boot() {
+  document.documentElement.className = 'vision-light';
+  const root = ReactDOM.createRoot(document.getElementById('root'));
+  const showDemo = () => { LIVE = null; root.render(<App />); };
+  const wantLive = /\.github\.io$/.test(location.hostname) || /[?&]live\b/.test(location.search);
+  if (!wantLive || /[?&]demo\b/.test(location.search)) return showDemo();
+  root.render(<Splash msg="Connecting to Flywheel..." />);
+  let ext;
+  try { ext = await connect(); }
+  catch (e) { return root.render(<Splash error={`This page is a Flywheel extension app. Launch it from a project's Launch In menu in Flywheel. (${errText(e)})`} onDemo={showDemo} />); }
+  const api = makeApi(ext);
+  const host = siteOrigin().replace(/^https?:\/\//, '');
+  try {
+    root.render(<Splash msg="Reading groups, people and gears..." />);
+    const data = await loadLive(api, ext.user);
+    LIVE = { ext, api, user: ext.user, data, host };
+    root.render(<App />);
+  } catch (e) { root.render(<Splash error={`Could not read this site: ${errText(e)}`} onDemo={showDemo} />); }
+}
+boot();

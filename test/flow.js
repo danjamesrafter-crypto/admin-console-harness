@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.setDefaultTimeout(6000);
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('file://' + path.resolve('index.html') + '#/start'); await p.waitForTimeout(500);
+  await p.goto('file://' + path.resolve('app.html') + '#/start'); await p.waitForTimeout(500);
   const btn = (n) => p.getByRole('button', { name: n, exact: true }).first().click();
   const dlg = (n) => p.locator('[role=dialog]').getByRole('button', { name: n }).last().click();
   await p.getByText('Multi-Site Clinical Trial').first().click(); await p.locator('.ac-pill', { hasText: 'CT' }).first().click(); await p.locator('.ac-pill', { hasText: 'Oncology' }).click(); await btn('Save And Continue');

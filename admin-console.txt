@@ -1,0 +1,1 @@
+Launcher file for the Admin Console harness. Attach to a project and use its menu: Launch In > Admin Console (harness). Contains no data.

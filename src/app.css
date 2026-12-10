@@ -251,3 +251,5 @@ html,body{overflow:hidden}
 .ac-tagchip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 0 0 2px; }
 .ac-tagflow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--typography-muted); }
 .ac-tagrow .ac-row { flex-wrap: wrap; }
+.ac-diag { margin: 4px 0 8px; padding-left: 16px; font: 11px/1.45 var(--font-mono, ui-monospace, monospace); color: var(--typography-muted); max-height: 220px; overflow: auto; word-break: break-all; }
+.ac-diag li.err { color: var(--red-base); }
