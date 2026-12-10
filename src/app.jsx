@@ -1,5 +1,5 @@
 import { FermiView } from './fermi.jsx';
-import { connect, makeApi, loadLive, createGroup, addPerson, addGroupTags, createTestProject, probeWrites, DIAG, note, errText } from './live.js';
+import { connect, makeApi, loadLive, createGroup, addPerson, NotOnSite, addGroupTags, createTestProject, probeWrites, DIAG, note, errText } from './live.js';
 import { ME, SITE, STEPS, PHASES, OWNERS, TEMPLATES, ACCESS, INGEST, MODALITIES, FILETYPES, TAS, STORAGE_PROVIDERS, DEID_TEMPLATES, DEID_FIELDS, DEID_ACTIONS, GEAR_CATALOG, GEAR_JOBS, APP_CATALOG, FEATURES, USAGE, TAG_SUGGESTIONS, makeState } from './data.js';
 
 const V = window.FlywheelVisionDesignSystem_6c883d;
@@ -10,7 +10,7 @@ let LIVE = null;
 const siteOrigin = () => { try { const a = location.ancestorOrigins; if (a && a.length) return a[a.length - 1]; } catch (e) {} try { return new URL(document.referrer).origin; } catch (e) {} return 'https://' + SITE.host; };
 // Setup answers that Flywheel has no API for yet (use case, data, ways in, skipped/assigned steps, simulated steps)
 // are kept per site in this browser, so the page remembers where you were. Live data always comes from the API.
-const PROGRESS_KEYS = ['template', 'data', 'ingest', 'skipped', 'assigned', 'storages', 'profiles', 'devices', 'apps', 'report', 'ticket', 'ticketLater', 'testProject', 'peopleLater', 'storageLater', 'scannersLater', 'fermiBurned', 'support', 'setupGroup', 'gearPrefs'];
+const PROGRESS_KEYS = ['pendingPeople', 'template', 'data', 'ingest', 'skipped', 'assigned', 'storages', 'profiles', 'devices', 'apps', 'report', 'ticket', 'ticketLater', 'testProject', 'peopleLater', 'storageLater', 'scannersLater', 'fermiBurned', 'support', 'setupGroup', 'gearPrefs'];
 const progressKey = () => 'admin-console-progress:' + (LIVE?.host || 'demo');
 const loadProgress = () => { try { return JSON.parse(localStorage.getItem(progressKey()) || '{}'); } catch (e) { return {}; } };
 const saveProgress = (s) => { try { localStorage.setItem(progressKey(), JSON.stringify(Object.fromEntries(PROGRESS_KEYS.map((k) => [k, s[k]])))); } catch (e) {} };
@@ -272,6 +272,8 @@ function PeopleWizard({ site, onClose, done }) {
         <Typography variant="h4">Who are you inviting to {g.label || 'the group'}?</Typography>
         <Field label="Email Addresses" hint="Paste several at once, separated by commas or new lines. You can give each person a different role on the next step.">
           <TextArea name="emails" rows={4} fullWidth placeholder="priya.n@site.example, marco.r@site.example" value={emails} onChange={(e) => setEmails(e?.target ? e.target.value : e)} />
+          {site.live && (() => { const isNew = (e) => !site.users.some((u) => [u._id, u.email].map((x) => String(x || '').toLowerCase()).includes(e.toLowerCase())); const nn = list.filter(isNew);
+            return <Typography variant="p4" color="muted">{list.length - nn.length} already on this site and can be added now.{nn.length ? ` ${nn.length} need a Flywheel account first (${nn.join(', ')}). This app can't create accounts, so they go on a to-add list in People And Access.` : ''}</Typography>; })()}
         </Field>
         {list.length > 0 && <div className="ac-row" style={{ flexWrap: 'wrap' }}>{list.map((e) => <Tag key={e} title={e} color="slate" icon="email" />)}</div>}
         <div className="ac-tip" style={{ marginTop: 0 }}><Icon name="information-circle" color="slate" size="small" decorative /><span>Just exploring? Use <b>{isNew ? 'Just Create The Group' : 'Skip Inviting For Now'}</b> below. You can invite people any time from People And Access.</span></div>
@@ -973,10 +975,13 @@ function AreaHead({ st, actions, children }) {
   return <div className="ac-areah"><div><Typography variant="h3">{st.short}</Typography><Typography variant="p4" color="muted">{children}</Typography></div><div className="ac-row">{actions}</div></div>;
 }
 
-function PeoplePage({ site, start }) {
+function PeoplePage({ site, start, setSite }) {
   const st = byK('people');
   if (site.users.length <= 1 && !site.groups.length) return <Empty st={st} onStart={start} needs={['A name for your first group: the team, sponsor or department that owns the work', 'Email addresses of the people to invite', 'Optional: single sign-on, requested from Flywheel Support']} />;
   return <div className="ac-page"><AreaHead st={st} actions={<Button startIcon="add-user" onClick={start}>Invite People</Button>}>Access comes from templates, so each grant shows where it came from.</AreaHead>
+    {site.live && (site.pendingPeople || []).length > 0 && <Card title="Need A Flywheel Account First" sub="This app can't create accounts. Add them in Admin › Users, then invite them here again to put them in the group.">
+      <div className="ac-col"><div className="ac-row" style={{ flexWrap: 'wrap' }}>{site.pendingPeople.map((e) => <Tag key={e} title={e} color="orange" />)}</div>
+        <div className="ac-row"><Button size="small" startIcon="open" onClick={() => window.open(siteOrigin() + '/#/admin/users', '_blank', 'noopener')}>Open Admin › Users</Button><Button size="small" variant="ghost" color="slate" onClick={() => setSite((s) => ({ ...s, pendingPeople: [] }))}>Clear List</Button></div></div></Card>}
     <Card title="Groups" sub="Every person, study and project sits in a group" actions={<Button size="small" variant="outlined" startIcon="folder-add" onClick={start}>New Group</Button>} pad={false}><Table rowKey="_id" dense rows={site.groups} columns={[
       { key: 'label', header: 'Group' }, { key: '_id', header: 'ID', render: (g) => <span style={mono}>{g._id}</span> },
       { key: 'p', header: 'Projects', render: (g) => g.projects.length ? g.projects.join(', ') : <span style={{ color: 'var(--typography-light)' }}>None yet (created in Trial Builder)</span> },
@@ -1236,11 +1241,15 @@ function App() {
     setWiz(null); toast('Saving to Flywheel...', 'info');
     try {
       if (ng) await createGroup(LIVE.api, ng);
-      const failed = [];
-      for (const u of us) { try { await addPerson(LIVE.api, { email: u._id, access: u.access, group: gid, permStyle: LIVE.data.permStyle, roles: LIVE.data.roles }); } catch (e) { failed.push(u._id); note(`add ${u._id}: ${errText(e)}`); } }
-      setSite((s) => ({ ...s, setupGroup: gid || s.setupGroup, peopleLater: !us.length || s.peopleLater, assigned: { ...s.assigned, people: undefined }, skipped: { ...s.skipped, people: false } }));
+      const failed = [], notOnSite = [];
+      for (const u of us) {
+        try { await addPerson(LIVE.api, { email: u._id, access: u.access, group: gid, permStyle: LIVE.data.permStyle, roles: LIVE.data.roles, users: LIVE.data.users }); }
+        catch (e) { if (e instanceof NotOnSite) notOnSite.push(u._id); else { failed.push(u._id); note(`add ${u._id}: ${errText(e)}`); } }
+      }
+      setSite((s) => ({ ...s, setupGroup: gid || s.setupGroup, peopleLater: !us.length || s.peopleLater, pendingPeople: [...new Set([...(s.pendingPeople || []), ...notOnSite])], assigned: { ...s.assigned, people: undefined }, skipped: { ...s.skipped, people: false } }));
       await refreshLive();
-      toast(failed.length ? `${failed.length} of ${us.length} people could not be added (see Info › Diagnostics)` : `${ng ? `Group ${ng.label} created. ` : ''}${us.length ? `${us.length} ${us.length === 1 ? 'person' : 'people'} added` : 'Invite people any time.'}`, failed.length ? 'warning' : 'success');
+      const added = us.length - failed.length - notOnSite.length;
+      toast(`${ng ? `Group ${ng.label} created. ` : ''}${added} added to the group.${notOnSite.length ? ` ${notOnSite.length} need an account first: see People And Access.` : ''}${failed.length ? ` ${failed.length} failed (Info › Diagnostics).` : ''}`, failed.length || notOnSite.length ? 'warning' : 'success');
     } catch (e) { liveFail(ng ? `Creating group ${ng._id}` : 'Adding people', e); }
   }
   async function liveGears(gs, tg) {
@@ -1272,7 +1281,7 @@ function App() {
   const doneN = STEPS.filter((s) => ['done', 'skipped'].includes(stepStatus(site, s.k))).length;
 
   let body;
-  if (page === 'people') body = <PeoplePage site={site} start={start('people')} />;
+  if (page === 'people') body = <PeoplePage site={site} setSite={setSite} start={start('people')} />;
   else if (page === 'ingest') body = <IngestPage site={site} start={start('ingest')} connect={start('storage')} />;
   else if (page === 'deid') body = <DeidPage site={site} start={start('deid')} />;
   else if (page === 'scanners') body = <ScannersPage site={site} setSite={setSite} toast={toast} start={start('scanners')} />;
@@ -1293,7 +1302,7 @@ function App() {
       </div>
     </div>
   </div>;
-  else body = <>{live && viewAs === 'admin' && <div className="ac-page" style={{ paddingBottom: 0 }}><AlertPanel severity="info" title="Live on this site" description="Real changes, as you: create group, add people, group tags, test project and its gear rules. Still simulated in this version (kept in this browser only): de-ID profiles, ways in and buckets, scanners, gear installs, apps, the usage report and the support ticket." /></div>}<GetStarted site={site} setSite={setSite} viewAs={viewAs} open={open} assign={setAssignK} toast={toast} go={nav} createTP={liveTestProject} /></>;
+  else body = <>{live && viewAs === 'admin' && <div className="ac-page" style={{ paddingBottom: 0 }}><AlertPanel severity="info" title="Live on this site" description="Real changes, as you: create groups, add people who have an account to a group, group tags, a test project and its gear rules. New accounts are made in Admin › Users (the app isn't allowed to). Still simulated in this version (kept in this browser only): de-ID profiles, ways in and buckets, scanners, gear installs, apps, the usage report and the support ticket." /></div>}<GetStarted site={site} setSite={setSite} viewAs={viewAs} open={open} assign={setAssignK} toast={toast} go={nav} createTP={liveTestProject} /></>;
 
   const brand = (
     <div className="ac-brand">

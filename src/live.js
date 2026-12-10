@@ -119,20 +119,21 @@ export async function createGroup(api, { _id, label }) {
   note(`created group ${_id}`);
 }
 
-// Adds a person to the site (if new) and to the group. Readers get no group access: they get project roles later.
-export async function addPerson(api, { email, access, group, permStyle: style, roles }) {
-  const local = email.split('@')[0].split(/[._-]+/);
-  const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
-  try { await api('POST', '/api/users', undefined, { _id: email, email, firstname: cap(local[0]) || 'New', lastname: cap(local[1]) || 'User' }); }
-  catch (e) { if (!/exist|409|conflict/i.test(errText(e))) throw e; note(`${email} already on the site`); }
+// Adds a person who already has a site account to the group. The extension host blocks POST /api/users
+// (probed on r6nvg8, 2026-12-10), so new accounts are made in Core › Admin › Users; we report those back.
+// Readers get no group access: they get project roles later.
+export class NotOnSite extends Error {}
+export async function addPerson(api, { email, access, group, permStyle: style, roles, users }) {
+  const known = (users || []).some((u) => [u._id, u.email].map((x) => String(x || '').toLowerCase()).includes(email.toLowerCase()));
+  if (!known) throw new NotOnSite(email);
   const ga = ACCESS_TO_GROUP[access];
-  if (group && ga) {
-    if (style === 'roles') {
-      const want = { admin: /admin/i, rw: /read.?write|editor/i, ro: /read.?only|viewer/i }[ga];
-      const role = (roles || []).find((r) => want.test(r.label || r.name || ''));
-      await api('POST', `/api/groups/${group}/permissions`, undefined, { _id: email, role_ids: role ? [role._id] : [] });
-    } else await api('POST', `/api/groups/${group}/permissions`, undefined, { _id: email, access: ga });
-  }
+  if (!group || !ga) return 'no-group-access';
+  if (style === 'roles') {
+    const want = { admin: /admin/i, rw: /read.?write|editor/i, ro: /read.?only|viewer/i }[ga];
+    const role = (roles || []).find((r) => want.test(r.label || r.name || ''));
+    await api('POST', `/api/groups/${group}/permissions`, undefined, { _id: email, role_ids: role ? [role._id] : [] });
+  } else await api('POST', `/api/groups/${group}/permissions`, undefined, { _id: email, access: ga });
+  return 'added';
 }
 
 export async function addGroupTags(api, group, tags, existing = []) {

@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const path = require('path');
 const stub = `
 window.__calls = [];
 const DB = JSON.parse(sessionStorage.getItem('stubdb') || 'null') || { groups: [{ _id: 'dantest', label: "Dan's Test", tags: ['recist-run'], permissions: [{ _id: 'dan@example.com', access: 'admin' }] }],
-  users: [{ _id: 'dan@example.com', email: 'dan@example.com', firstname: 'Dan', lastname: 'R', roles: ['site_admin'] }], projects: [{ _id: 'p1', label: 'Sandbox', group: 'dantest' }] };
+  users: [{ _id: 'dan@example.com', email: 'dan@example.com', firstname: 'Dan', lastname: 'R', roles: ['site_admin'] }, { _id: 'ana.lee@site.example', email: 'ana.lee@site.example' }], projects: [{ _id: 'p1', label: 'Sandbox', group: 'dantest' }] };
 window.Flywheel = { initExtension: async () => ({
   user: { id: 'dan@example.com', firstname: 'Dan', lastname: 'R', roles: ['site_admin'] },
   container: { _id: 'p1', container_type: 'project' },
@@ -38,7 +38,7 @@ window.Flywheel = { initExtension: async () => ({
   ok(await p.locator('text=Live · northgate').count() > 0, 'Live tag shown');
   await p.screenshot({ path: '/tmp/ac/live-start.png' });
   await p.getByText('Multi-Site Clinical Trial').first().click(); await p.locator('.ac-pill', { hasText: 'CT' }).first().click(); await p.getByRole('button', { name: 'Save And Continue', exact: true }).click();
-  await p.getByRole('button', { name: /People/ }).first().click(); await p.waitForTimeout(300);
+  await p.evaluate(() => location.hash = '/people'); await p.waitForTimeout(300); await p.getByRole('button', { name: 'Invite People', exact: true }).first().click(); await p.waitForTimeout(300);
   // new group
   await p.locator('[role=dialog]').getByText('New Group', { exact: false }).first().click().catch(() => {});
   await p.locator('[role=dialog] input[name=gname]').fill('AC Live Test').catch(() => {});
@@ -46,7 +46,8 @@ window.Flywheel = { initExtension: async () => ({
   await p.locator('[role=dialog]').getByRole('button', { name: /Send 2 Invites/ }).click(); await p.waitForTimeout(800);
   c = await calls();
   ok(c.some((x) => x[0] === 'POST' && x[1] === '/api/groups'), 'POST /api/groups (create group): ' + JSON.stringify(c.find((x) => x[1] === '/api/groups' && x[0] === 'POST')?.[2]));
-  ok(c.filter((x) => x[0] === 'POST' && x[1] === '/api/users').length === 2, 'POST /api/users x2');
+  ok(!c.some((x) => x[0] === 'POST' && x[1] === '/api/users'), 'never calls POST /api/users (blocked by host)');
+  await p.evaluate(() => location.hash = '/people'); await p.waitForTimeout(300); ok(await p.locator('text=Need A Flywheel Account First').count() > 0 && await p.locator('text=bo.chan@site.example').count() > 0, 'unknown email listed to add in Admin › Users');
   ok(c.filter((x) => x[0] === 'POST' && /permissions$/.test(x[1])).length >= 1, 'group permissions added: ' + JSON.stringify(c.filter((x) => /permissions$/.test(x[1])).map((x) => x[2])));
   // gears + tags
   await p.evaluate(() => location.hash = '/gears'); await p.waitForTimeout(300);
