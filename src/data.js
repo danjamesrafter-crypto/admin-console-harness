@@ -132,19 +132,19 @@ export const GEAR_JOBS = [
 ];
 // Versions from the Gear Exchange snapshot of 2026-12-09 where the gear is listed there.
 export const GEAR_CATALOG = [
-  { k: 'fmi', job: 'organize', name: 'file-metadata-importer', label: 'File Metadata Importer', version: '2.4.1', desc: 'Makes scans searchable by reading the details stored inside each file (scanner, date, series).', starter: true },
-  { k: 'classifier', job: 'organize', name: 'file-classifier', label: 'File Classifier', version: '1.9.0', desc: 'Labels each scan by type and body part, so people can filter "CT chest" without opening files.', starter: true },
-  { k: 'thumbs', job: 'organize', name: 'session-thumbnails', label: 'Session Thumbnails', version: '0.2.0', desc: 'Makes small preview pictures so the apps can show what\'s in a visit at a glance.', starter: true },
-  { k: 'piidetect', job: 'privacy', name: 'image-pii-detector', label: 'Image PII Detector', version: '0.1.10', desc: 'Finds patient details burned into the picture itself, like names on an ultrasound screen, and sends them to a person to confirm.' },
-  { k: 'piiredact', job: 'privacy', name: 'image-pii-redactor', label: 'Image PII Redactor', version: '0.2.4', desc: 'Blacks out the burned-in text once a reviewer has confirmed it.' },
-  { k: 'dicomeditor', job: 'privacy', name: 'dicom-editor', label: 'DICOM Editor', version: '0.2.2', desc: 'Masks fixed areas of the screen, like an ultrasound header bar, on every image from that device.' },
-  { k: 'dicomqc', job: 'qc', name: 'dicom-qc', label: 'DICOM QC', version: '0.6.2', desc: 'Catches problems early: missing slices, wrong spacing, scans that don\'t match the study protocol.', starter: true },
-  { k: 'mriqc', job: 'qc', name: 'mriqc', label: 'MRIQC', version: '24.0.2', desc: 'Scores the image quality of brain MR scans.' },
-  { k: 'histoqc', job: 'qc', name: 'histoqc', label: 'HistoQC', version: '2.1.0', desc: 'Checks pathology slide images for blur, folds and pen marks.' },
-  { k: 'dcm2niix', job: 'convert', name: 'dcm2niix', label: 'dcm2niix', version: '2.1.3', desc: 'Converts scans to NIfTI, the format most research and AI tools expect.' },
-  { k: 'radiomics', job: 'analyze', name: 'pyradiomics', label: 'PyRadiomics', version: '3.1.0', desc: 'Measures shape and texture inside an outlined region, such as a tumour.' },
-  { k: 'octseg', job: 'analyze', name: 'oct-retina-seg', label: 'OCT Retina Segmentation', version: '0.3.0', desc: 'Outlines retinal layers and fluid on OCT scans.' },
-  { k: 'totalseg', job: 'analyze', name: 'totalsegmentator', label: 'TotalSegmentator', version: '2.4.0', desc: 'Outlines 117 organs and structures on CT automatically. Needs a GPU.' },
+  { k: 'fmi', job: 'organize', name: 'file-metadata-importer', label: 'File Metadata Importer', version: '2.4.1', desc: 'Makes scans searchable by reading the details stored inside each file (scanner, date, series).', starter: true , rule: { all: [['file.type', 'dicom']], auto_update: true } },
+  { k: 'classifier', job: 'organize', name: 'file-classifier', label: 'File Classifier', version: '1.9.0', desc: 'Labels each scan by type and body part, so people can filter "CT chest" without opening files.', starter: true , rule: { all: [['file.tags', 'file-metadata-importer']], auto_update: true } },
+  { k: 'thumbs', job: 'organize', name: 'session-thumbnails', label: 'Session Thumbnails', version: '0.2.0', desc: 'Makes small preview pictures so the apps can show what\'s in a visit at a glance.', starter: true , rule: { all: [['file.type', 'dicom'], ['file.tags', 'file-classifier']], any: [['file.modality', 'CT'], ['file.modality', 'MR'], ['file.modality', 'PT']] } },
+  { k: 'piidetect', job: 'privacy', name: 'image-pii-detector', label: 'Image PII Detector', version: '0.1.10', desc: 'Finds patient details burned into the picture itself, like names on an ultrasound screen, and sends them to a person to confirm.' , rule: { all: [['file.tags', 'file-classifier']], any: [['file.modality', 'US'], ['file.modality', 'SC'], ['file.modality', 'XC']] } },
+  { k: 'piiredact', job: 'privacy', name: 'image-pii-redactor', label: 'Image PII Redactor', version: '0.2.4', desc: 'Blacks out the burned-in text once a reviewer has confirmed it.' , rule: { all: [['file.tags', 'phi-confirmed']] } },
+  { k: 'dicomeditor', job: 'privacy', name: 'dicom-editor', label: 'DICOM Editor', version: '0.2.2', desc: 'Masks fixed areas of the screen, like an ultrasound header bar, on every image from that device.' , ruleNote: 'needs the masking region for each device set first, so no rule yet' },
+  { k: 'dicomqc', job: 'qc', name: 'dicom-qc', label: 'DICOM QC', version: '0.6.2', desc: 'Catches problems early: missing slices, wrong spacing, scans that don\'t match the study protocol.', starter: true , rule: { all: [['file.type', 'dicom'], ['file.tags', 'file-classifier']] } },
+  { k: 'mriqc', job: 'qc', name: 'mriqc', label: 'MRIQC', version: '24.0.2', desc: 'Scores the image quality of brain MR scans.' , rule: { all: [['file.type', 'nifti'], ['file.modality', 'MR']] } },
+  { k: 'histoqc', job: 'qc', name: 'histoqc', label: 'HistoQC', version: '2.1.0', desc: 'Checks pathology slide images for blur, folds and pen marks.' , ruleNote: 'launched on demand from Slide Review' },
+  { k: 'dcm2niix', job: 'convert', name: 'dcm2niix', label: 'dcm2niix', version: '2.1.3', desc: 'Converts scans to NIfTI, the format most research and AI tools expect.' , rule: { all: [['file.type', 'dicom'], ['file.tags', 'file-classifier']] } },
+  { k: 'radiomics', job: 'analyze', name: 'pyradiomics', label: 'PyRadiomics', version: '3.1.0', desc: 'Measures shape and texture inside an outlined region, such as a tumour.' , ruleNote: 'needs an image and a mask together, which a rule cannot pass' },
+  { k: 'octseg', job: 'analyze', name: 'oct-retina-seg', label: 'OCT Retina Segmentation', version: '0.3.0', desc: 'Outlines retinal layers and fluid on OCT scans.' , ruleNote: 'needs OCT stacks prepared first' },
+  { k: 'totalseg', job: 'analyze', name: 'total-segmentator', label: 'TotalSegmentator', version: '2.4.0', desc: 'Outlines 117 organs and structures on CT automatically. Needs a GPU.' , rule: { all: [['file.type', 'dicom'], ['file.modality', 'CT'], ['file.tags', 'file-classifier']] } },
 ];
 
 

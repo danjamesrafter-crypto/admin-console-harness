@@ -1,5 +1,5 @@
 import { FermiView } from './fermi.jsx';
-import { connect, makeApi, loadLive, createGroup, addPerson, NotOnSite, addGroupTags, createTestProject, probeWrites, DIAG, note, errText } from './live.js';
+import { connect, makeApi, loadLive, createGroup, addPerson, NotOnSite, addGroupTags, createTestProject, applySetup, writeProjectSetup, probeWrites, DIAG, note, errText } from './live.js';
 import { ME, SITE, STEPS, PHASES, OWNERS, TEMPLATES, ACCESS, INGEST, MODALITIES, FILETYPES, TAS, STORAGE_PROVIDERS, DEID_TEMPLATES, DEID_FIELDS, DEID_ACTIONS, GEAR_CATALOG, GEAR_JOBS, APP_CATALOG, FEATURES, USAGE, TAG_SUGGESTIONS, makeState } from './data.js';
 
 const V = window.FlywheelVisionDesignSystem_6c883d;
@@ -10,7 +10,7 @@ let LIVE = null;
 const siteOrigin = () => { try { const a = location.ancestorOrigins; if (a && a.length) return a[a.length - 1]; } catch (e) {} try { return new URL(document.referrer).origin; } catch (e) {} return 'https://' + SITE.host; };
 // Setup answers that Flywheel has no API for yet (use case, data, ways in, skipped/assigned steps, simulated steps)
 // are kept per site in this browser, so the page remembers where you were. Live data always comes from the API.
-const PROGRESS_KEYS = ['pendingPeople', 'template', 'data', 'ingest', 'skipped', 'assigned', 'storages', 'profiles', 'devices', 'apps', 'report', 'ticket', 'ticketLater', 'testProject', 'peopleLater', 'storageLater', 'scannersLater', 'fermiBurned', 'support', 'setupGroup', 'gearPrefs'];
+const PROGRESS_KEYS = ['gearPicks', 'pendingPeople', 'template', 'data', 'ingest', 'skipped', 'assigned', 'storages', 'profiles', 'devices', 'apps', 'report', 'ticket', 'ticketLater', 'testProject', 'peopleLater', 'storageLater', 'scannersLater', 'fermiBurned', 'support', 'setupGroup', 'gearPrefs'];
 const progressKey = () => 'admin-console-progress:' + (LIVE?.host || 'demo');
 const loadProgress = () => { try { return JSON.parse(localStorage.getItem(progressKey()) || '{}'); } catch (e) { return {}; } };
 const saveProgress = (s) => { try { localStorage.setItem(progressKey(), JSON.stringify(Object.fromEntries(PROGRESS_KEYS.map((k) => [k, s[k]])))); } catch (e) {} };
@@ -18,7 +18,7 @@ function liveState(d, prog = loadProgress()) {
   const base = makeState('new');
   const gearPrefs = prog.gearPrefs || {};
   return { ...base, ...prog, groups: d.groups, users: d.users, tags: d.tags, features: { ...base.features, ...Object.fromEntries(Object.entries(d.features).filter(([, v]) => v != null)) },
-    gears: d.gears.map((g) => ({ ...g, ...(gearPrefs[g.k] || {}) })), skipped: prog.skipped || {}, assigned: prog.assigned || {}, support: prog.support || {}, live: true };
+    gears: [...d.gears, ...(prog.gearPicks || []).filter((k) => !d.gears.some((g) => g.k === k)).map((k) => ({ k, who: 'Admins And Data Managers', rules: true, pending: true }))].map((g) => ({ ...g, ...(gearPrefs[g.k] || {}) })), skipped: prog.skipped || {}, assigned: prog.assigned || {}, support: prog.support || {}, live: true };
 }
 
 const APP = { name: 'Admin Console', version: __VERSION__, built: __BUILT__, commit: __COMMIT__ };
@@ -671,7 +671,7 @@ function GearsWizard({ site, onClose, done }) {
           <ol>{ruleList(chosen).map(([when, what]) => <li key={what}><span>{when}</span><Icon name="arrow-forward" color="slate" size="small" decorative /><b>{what}</b></li>)}</ol></div>}
         {!rules && <Typography variant="p4" color="muted">Gears won't start on their own. People with access can still run them by hand from a project.</Typography>}</div> },
       { t: 'Install', valid: ok, body: <div className="ac-col"><Typography variant="h4">Installing {chosen.length} gears</Typography>
-        <Checks items={chosen.map((g) => `${g.label} ${g.version} installed from the Gear Exchange`).concat([`Access set: ${whoT}`], tagsOut.length ? [`${tagsOut.length} tags added to ${site.groups[0]?.label || 'your group'}`] : [])} onDone={() => setOk(true)} />
+        <Checks items={site.live ? chosen.map((g) => site.gears.some((x) => x.k === g.k && x.live) ? `${g.label}: already on this site` : `${g.label}: will be installed from the Gear Exchange with your test project`) : chosen.map((g) => `${g.label} ${g.version} installed from the Gear Exchange`).concat([`Access set: ${whoT}`], tagsOut.length ? [`${tagsOut.length} tags added to ${site.groups[0]?.label || 'your group'}`] : [])} onDone={() => setOk(true)} />
         <Typography variant="p4" color="muted">Installs run through the File Curator installer gear as you (site admins only), the same route Gear Discovery uses.</Typography></div> },
     ]} />;
 }
@@ -849,6 +849,7 @@ function GetStarted({ site, setSite, viewAs, open, assign, toast, go, createTP }
   const wasAll = useRef(all);
   useEffect(() => { if (all && !wasAll.current && !site.ticket) setTicket(true); wasAll.current = all; }, [all]);
   const [tpOpen, setTpOpen] = useState(false);
+  const [applyOpen, setApplyOpen] = useState(false);
   const sendTicket = (items) => { const id = 'FWS-' + (48300 + Math.floor(Math.random() * 600)); setSite({ ...site, ticket: { id, at: 'today', items: items.map((f) => f.k) }, support: { ...site.support, ...Object.fromEntries(items.map((f) => [f.k, 'requested'])) } }); setTicket(false); toast(`Ticket ${id} sent to Flywheel Support`); if (all && !site.testProject) setTpOpen(true); };
   const firstTime = statuses.every((x) => x !== 'done');
 
@@ -880,6 +881,7 @@ function GetStarted({ site, setSite, viewAs, open, assign, toast, go, createTP }
           <div className="ac-row" style={{ marginTop: 14, gap: 12 }}>
             {!all && asked && next && <Button startIcon={next.icon} onClick={() => open(next.k)}>{statuses.every((x) => x !== 'done') ? 'Start With ' : 'Continue: '}{next.short}</Button>}
             {all && (site.testProject ? <Button startIcon="open" onClick={() => site.live ? window.open(coreUrl(site.testProject), '_blank', 'noopener') : go('core')}>Open Test Project</Button> : <Button startIcon="folder-add" onClick={() => setTpOpen(true)}>Create Your Test Project</Button>)}
+            {site.live && site.testProject && <Button variant="outlined" startIcon="settings-gear" onClick={() => setApplyOpen(true)}>Apply Setup To {site.testProject.label}</Button>}
             {all && !site.ticket && <Button variant="outlined" startIcon="email" onClick={() => setTicket(true)}>Send Next Steps To Flywheel Support</Button>}
             {all && site.ticket && <Button startIcon="speed-dashboard" variant="outlined" onClick={() => go('usage')}>Open Usage</Button>}
             <Button variant={firstTime && !asked ? 'outlined' : 'ghost'} color={firstTime && !asked ? 'primary' : 'slate'} startIcon="video-player-controls" onClick={() => setHow(true)}>How Do People Use Flywheel?</Button>
@@ -907,6 +909,7 @@ function GetStarted({ site, setSite, viewAs, open, assign, toast, go, createTP }
       )}
       {how && <HowDialog onClose={() => setHow(false)} />}
       {ticket && <TicketDialog site={site} onClose={() => { setTicket(false); if (all) { setSite({ ...site, ticketLater: true }); if (!site.testProject) setTpOpen(true); } }} send={sendTicket} />}
+      {applyOpen && <ApplySetupDialog site={site} onClose={() => setApplyOpen(false)} />}
       {tpOpen && <TestProjectDialog site={site} create={site.live ? createTP : undefined} onClose={() => setTpOpen(false)} done={(tp) => { setSite((s) => ({ ...s, testProject: tp })); setTpOpen(false); if (site.live) { window.open(coreUrl(tp), '_blank', 'noopener'); return; } go('core'); }} />}
       {site.template && !site.data && !all && <DataQuestion site={site} setSite={setSite} toast={toast} />}
       {tpl && !all && <div className="ac-row ac-tplbar"><Icon name={tpl.icon} color="secondary" size="small" decorative /><span>Set up for <b>{tpl.title}</b>{site.data && dataSummary(site.data) ? <> with <b>{dataSummary(site.data)}</b></> : ''}. {tpl.shape}</span><Button size="small" variant="ghost" color="slate" onClick={() => setSite({ ...site, template: null, data: null, skipped: Object.fromEntries(Object.entries(site.skipped).filter(([k]) => !tpl.skip.includes(k))) })}>Change</Button></div>}
@@ -1046,7 +1049,7 @@ function GearsPage({ site, start }) {
     <Card pad={false}><Table rowKey="k" rows={site.gears.map((g) => ({ ...g, ...GEAR_CATALOG.find((c) => c.k === g.k) }))} columns={[
       { key: 'label', header: 'Gear', render: (g) => <div><div>{g.label}</div><div style={{ ...mono, color: 'var(--typography-light)' }}>{g.name} {g.version}</div></div> },
       { key: 'who', header: 'Who Can Run It' }, { key: 'rules', header: 'In New Projects', render: (g) => g.rules ? <Tag title="Standard Rule" color="primary" /> : '—' },
-      { key: 's', header: 'Status', render: () => <Tag title="Up To Date" color="green" icon="done-check" /> },
+      { key: 's', header: 'Status', render: (g) => g.pending ? <Tag title="Installs With Test Project" color="orange" icon="clock-history" /> : <Tag title={g.live ? `Installed ${g.live.version}` : 'Up To Date'} color="green" icon="done-check" /> },
     ]} /></Card>
     {(site.tags || []).length > 0 && <Card title="Workflow Tags" sub={`On ${site.groups[0]?.label || 'your group'}. Gears add them, rules and apps act on them.`}><div className="ac-row" style={{ flexWrap: 'wrap' }}>{site.tags.map((t) => <span key={t} className="ac-tagchip">{t}</span>)}</div></Card>}</div>;
 }
@@ -1135,6 +1138,49 @@ function InfoPanel({ onClose, kind, viewAs, refresh }) {
 const JOB_ORDER = ['fmi', 'classifier', 'thumbs', 'dicomqc', 'dcm2niix', 'totalseg', 'radiomics'];
 const installedGears = (site) => GEAR_CATALOG.filter((g) => site.gears.some((x) => x.k === g.k));
 const coreUrl = (tp) => `${LIVE ? siteOrigin() : 'https://' + SITE.host}/#/projects/${tp.id}/sessions`;
+// Live: install missing picked gears, then make sure each has an enabled rule in the project, then record the setup.
+function ApplyRun({ site, pid, onDone }) {
+  const [st, setSt] = useState({ install: 'todo', rules: 'todo', info: 'todo' });
+  const [msg, setMsg] = useState('');
+  const [rep, setRep] = useState(null);
+  const [err, setErr] = useState(null);
+  const picks = site.gears.filter((g) => g.rules !== false).map((g) => g.k);
+  const needInstall = site.gears.some((g) => g.pending);
+  useEffect(() => { let off = false; (async () => {
+    try {
+      const r = await applySetup(LIVE.ext, LIVE.api, { pid, picks, catalog: GEAR_CATALOG, installed: [...LIVE.data.installed], by: `admin-console/${APP.version}`,
+        onStep: (k, v, m) => { if (off) return; setSt((x) => ({ ...x, [k]: v })); if (m) setMsg(m); } });
+      setSt((x) => ({ ...x, info: 'running' }));
+      const tpl = TEMPLATES.find((t) => t.k === site.template);
+      await writeProjectSetup(LIVE.api, pid, { by: `admin-console/${APP.version}`, at: new Date().toISOString(), use_case: tpl?.title || null, data: site.data || null, ways_in: site.ingest || [],
+        gears: picks, group_tags: site.tags || [], deid_profile: site.profiles.find((p) => p.signed)?.label || null, deid_applied: false, apps: (site.apps || []).map((a) => a.k) });
+      setSt((x) => ({ ...x, info: 'done' })); setRep(r); onDone && onDone(r);
+    } catch (e) { setErr(errText(e)); }
+  })(); return () => { off = true; }; }, []);
+  const line = (k, t) => <div className="ac-check">{st[k] === 'done' ? <Icon name="done-check" color="green" size="small" decorative /> : st[k] === 'running' ? <ProgressSpinner size="small" /> : <Icon name="circle" color="slate" size="small" decorative />}<span>{t}</span></div>;
+  return <div className="ac-col">
+    <div className="ac-checks">
+      {needInstall && line('install', 'Install the picked gears that aren\'t on this site yet (one File Curator job, a few minutes)')}
+      {line('rules', 'Add a rule for each picked gear and switch it on')}
+      {line('info', 'Record the setup on the project (Information tab)')}
+    </div>
+    {msg && !rep && !err && <Typography variant="p4" color="muted">{msg}</Typography>}
+    {err && <AlertPanel severity="error" title="Setup didn't finish" description={err} />}
+    {rep && <div className="ac-col" style={{ gap: 6 }}>
+      {rep.installed.length > 0 && <Typography variant="p4"><b>Installed:</b> {rep.installed.join(', ')}</Typography>}
+      <Typography variant="p4"><b>Rules added:</b> {rep.rules.join(', ') || 'none needed'}. <b>Switched on:</b> {rep.enabled.join(', ') || 'none needed'}.</Typography>
+      {rep.skipped.length > 0 && <Typography variant="p4" color="muted"><b>Not set up:</b> {rep.skipped.map(([l, why]) => `${l} (${why})`).join('; ')}.</Typography>}
+      <Typography variant="p4" color="muted">De-ID profiles, scanners and apps are still simulated in this version; the intended de-ID profile is recorded on the project.</Typography>
+    </div>}
+  </div>;
+}
+function ApplySetupDialog({ site, onClose, onDone }) {
+  const [fin, setFin] = useState(false);
+  return <Dialog open title={`Apply Setup To ${site.testProject.label}`} icon="settings-gear" width="medium" onClose={onClose}
+    actions={<><Button variant="ghost" color="slate" onClick={onClose}>{fin ? 'Close' : 'Run In Background'}</Button>{fin && <Button startIcon="open" onClick={() => window.open(coreUrl(site.testProject), '_blank', 'noopener')}>Open It In Flywheel</Button>}</>}>
+    <ApplyRun site={site} pid={site.testProject.id} onDone={() => { setFin(true); onDone && onDone(); }} />
+  </Dialog>;
+}
 function TestProjectDialog({ site, onClose, done, create }) {
   const groups = site.groups.length ? site.groups : [{ _id: 'default', label: 'Your Group' }];
   const [gid, setGid] = useState(groups[0]._id);
@@ -1154,10 +1200,10 @@ function TestProjectDialog({ site, onClose, done, create }) {
     actions={phase === 'form' ? <><Button variant="ghost" color="slate" onClick={onClose}>Not Now</Button><Button startIcon="folder-add" disabled={!label.trim()} onClick={async () => {
         if (!create) return setPhase('run');
         setPhase('saving'); setErr(null);
-        try { setMade(await create({ ...tp })); setPhase('run'); } catch (e) { setErr(errText(e)); setPhase('form'); }
+        try { setMade(await create({ ...tp })); setPhase('apply'); } catch (e) { setErr(errText(e)); setPhase('form'); }
       }}>Create Test Project</Button></>
       : phase === 'saving' ? <Button disabled startIcon="clock-history">Creating In Flywheel...</Button>
-      : <Button startIcon="open" disabled={phase !== 'ok'} onClick={() => done(made ? { ...tp, id: made._id, rules: made.rules } : tp)}>Open It In Flywheel</Button>}>
+      : <Button startIcon="open" disabled={phase !== 'ok'} onClick={() => done(made ? { ...tp, id: made._id } : tp)}>Open It In Flywheel</Button>}>
     <div className="ac-col">
       {err && <AlertPanel severity="error" title="Flywheel didn't create the project" description={err} />}
       {phase === 'form' || phase === 'saving' ? <>
@@ -1170,8 +1216,10 @@ function TestProjectDialog({ site, onClose, done, create }) {
         {LIVE ? <Typography variant="p4" color="muted">Live: this creates a real project in {g.label} on this site, tagged test-data, with a rule for each picked gear that's installed here. Upload a synthetic sample to it yourself to watch the rules run.</Typography>
           : <Checkbox title="Load a small synthetic sample so you can watch the rules run" checked={sample} onChange={setSample} />}
       </> : <>
-        <Checks items={made ? [`Created ${label} in ${g.label}`, 'Tagged test-data', `${made.rules.length} gear rule${made.rules.length === 1 ? '' : 's'} added`, 'Access comes from the group'] : items} onDone={() => setPhase('ok')} />
-        {phase === 'ok' && <AlertPanel severity="success" title="Test project ready" description="Next you land on the project page in Flywheel, where the sample is already being processed." />}
+        {made ? <><div className="ac-check"><Icon name="done-check" color="green" size="small" decorative /><span>Created {label} in {g.label}, tagged test-data. Access comes from the group.</span></div>
+          <ApplyRun site={site} pid={made._id} onDone={() => setPhase('ok')} /></>
+        : <Checks items={items} onDone={() => setPhase('ok')} />}
+ {phase === 'ok' && !made && <AlertPanel severity="success" title="Test project ready" description="Next you land on the project page in Flywheel, where the sample is already being processed." />}
       </>}
     </div>
   </Dialog>;
@@ -1258,12 +1306,12 @@ function App() {
     const gid = setupGroup(site);
     try {
       const added = gid ? await addGroupTags(LIVE.api, gid, tg, LIVE.data.groups.find((g) => g._id === gid)?.tags || []) : [];
-      setSite((s) => ({ ...s, gearPrefs: { ...(s.gearPrefs || {}), ...Object.fromEntries(gs.map((g) => [g.k, { who: g.who, rules: g.rules }])) }, assigned: { ...s.assigned, gears: undefined }, skipped: { ...s.skipped, gears: false } }));
+      setSite((s) => ({ ...s, gearPicks: [...new Set([...(s.gearPicks || []), ...gs.map((g) => g.k)])], gearPrefs: { ...(s.gearPrefs || {}), ...Object.fromEntries(gs.map((g) => [g.k, { who: g.who, rules: g.rules }])) }, assigned: { ...s.assigned, gears: undefined }, skipped: { ...s.skipped, gears: false } }));
       await refreshLive();
-      toast(`${added.length} tag${added.length === 1 ? '' : 's'} added to ${gid}.${missing.length ? ` ${missing.length} picked gear${missing.length === 1 ? ' isn\'t' : 's aren\'t'} installed here yet: install from Gear Discovery.` : ''}`, missing.length ? 'warning' : 'success');
+      toast(`${added.length} tag${added.length === 1 ? '' : 's'} added to ${gid}.${missing.length ? ` ${missing.length} picked gear${missing.length === 1 ? ' isn\'t' : 's aren\'t'} on this site yet: they're installed when you create (or update) your test project.` : ''}`, missing.length ? 'warning' : 'success');
     } catch (e) { liveFail('Adding tags', e); }
   }
-  const liveTestProject = async (tp) => createTestProject(LIVE.api, { group: tp.gid, label: tp.label, gears: site.gears.filter((g) => g.rules !== false) });
+  const liveTestProject = async (tp) => createTestProject(LIVE.api, { group: tp.gid, label: tp.label });
 
   const open = (k, review) => { if (review && k !== 'deid') { nav(k); return; } if (review && k === 'deid' && stepStatus(site, 'deid') === 'done') { nav(k); return; } nav(k === 'usage' && site.report ? 'usage' : page === 'start' ? 'start' : k); setWiz(k); };
   const finish = (k, patch, msg) => { setSite((s) => { const p = patch(s); return { ...s, ...p, assigned: { ...s.assigned, [k]: undefined }, skipped: { ...(p.skipped || s.skipped), [k]: false } }; }); setWiz(null); toast(msg); };

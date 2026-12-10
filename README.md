@@ -10,9 +10,12 @@ gears and workflow tags, apps and usage, ending in a test project. **Contains no
 
 ## Modes
 - Inside Flywheel (launched from a project): **Live**. Reads groups, people, roles, projects, installed gears, group tags and
-  `/api/config` through the Extension SDK as the signed-in user. Real writes: create group, add people and group
-  permissions, group tags, test project with gear rules. Simulated (kept in the browser): de-ID profiles, ways in and
-  buckets, scanners, gear installs, apps, usage report, support ticket.
+  `/api/config` through the Extension SDK as the signed-in user. Real writes: create group, group permissions
+  for people who already have an account, group tags, test project. "Apply Setup" installs missing picked gears from the
+  Exchange (one File Curator job running `installer/gd_gear_installer.py`, site admins only), adds an acquisition-scoped
+  rule per picked gear, switches the rules on, and records the setup in the project's info (`admin_console_setup`).
+  The extension host blocks POST /api/users and PUT /api/site/settings. Simulated (kept in the browser): de-ID
+  profiles, ways in and buckets, scanners, apps, usage report, support ticket.
 - `?demo` or opened outside Flywheel: demo with a fictional site (`?state=new|partial|done`).
 
 ## Build and test
