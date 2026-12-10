@@ -1,0 +1,17 @@
+/* Shadows from tailwind.config.js boxShadow; motion from component CSS. */
+:root{
+  --shadow-small:0 1px 2px 0 var(--shadow-light);
+  --shadow-medium:0 2px 5px 0 var(--shadow-base);
+  --shadow-large:0 5px 15px 0 var(--shadow-base);
+  --shadow-extra-large:0 8px 25px 0 var(--shadow-base);
+  --shadow-inner:0 2px 4px 0 var(--shadow-medium) inset;
+  --shadow-tag:0.7px 0.5px 0 var(--shadow-base);
+  --shadow-menu:0 5px 15px 0 rgba(0,0,0,0.10);
+  --shadow-thumb:0 2px 5px 0 rgba(0,0,0,0.10);
+  --ease-standard:ease-in-out;/* @kind other */--duration-standard:300ms;/* @kind other */         /* buttons: transition 300ms ease-in-out */
+  --ease-pop:cubic-bezier(0.16,1,0.3,1);/* @kind other */--duration-pop:400ms;/* @kind other */    /* menus/popovers slide+fade */
+  --ease-collapse:cubic-bezier(0.87,0,0.13,1);/* @kind other */--duration-collapse:300ms;/* @kind other */
+  --ease-progress:cubic-bezier(0.65,0,0.35,1);/* @kind other */--duration-progress:660ms;/* @kind other */
+  --opacity-disabled:0.4;/* @kind other */
+  --overlay:var(--separations-overlay);
+}

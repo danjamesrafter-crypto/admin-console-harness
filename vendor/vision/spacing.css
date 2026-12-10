@@ -1,0 +1,19 @@
+/* Spacing values observed across component CSS (4px base). Radii/heights copied verbatim from components. */
+:root{
+  --space-1:2px;--space-2:4px;--space-3:6px;--space-4:8px;--space-5:12px;--space-6:16px;--space-7:20px;--space-8:24px;--space-9:32px;--space-10:48px;
+  --radius-xs:2px;   /* checkbox */
+  --radius-sm:4px;   /* menu item, tag, progress bar, snackbar */
+  --radius-md:6px;   /* text/number/select inputs */
+  --radius-lg:8px;   /* buttons, cards, popovers, menus, alert panel */
+  --radius-xl:10px;  /* panel layout */
+  --radius-chip:16px;
+  --radius-pill:64px;
+  --radius-full:9999px;
+  --control-h-sm:30px;--control-h-md:36px;--control-h-lg:40px;   /* inputs + icon buttons */
+  --button-h-sm:32px;--button-h-md:36px;--button-h-lg:40px;
+  --toolbar-size:50px;                                            /* toolbar button + rail width */
+  --panel-header-h:52px;--panel-footer-h:66px;
+  --tab-h:45px;
+  --grid-columns:12;/* @kind other */--grid-gap:16px;
+  --dialog-xs:444px;--dialog-sm:600px;--dialog-md:900px;--dialog-lg:1200px;--dialog-xl:1536px;
+}

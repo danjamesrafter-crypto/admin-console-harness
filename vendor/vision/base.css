@@ -1,0 +1,18 @@
+/* Element defaults mirrored from lib/index.css */
+:root{scrollbar-color:var(--typography-light) var(--slate-hover)}
+body{margin:0;font-family:var(--font-sans);font-size:var(--text-base);line-height:var(--lh-base);font-weight:400;color:var(--typography-base);background:var(--page-light)}
+svg{pointer-events:none}
+a{text-decoration:underline;color:var(--primary-base);cursor:pointer}
+a:hover{text-decoration:none}
+a:active{text-decoration:none;outline:2px solid var(--primary-dark);border-radius:4px}
+a:visited{color:var(--secondary-base)}
+p{margin:0;color:var(--typography-muted);font-size:var(--text-p2);line-height:var(--lh-p2)}
+h1,h2,h3,h4,h5,h6{margin:0;color:var(--typography-base);font-weight:500}
+h1{font-size:var(--text-h1);line-height:var(--lh-h1)}
+h2{font-size:var(--text-h2);line-height:var(--lh-h2)}
+h3{font-size:var(--text-h3);line-height:var(--lh-h3)}
+h4{font-size:var(--text-h4);line-height:var(--lh-h4)}
+h5{font-size:var(--text-h5);line-height:var(--lh-h5)}
+h6{font-size:var(--text-h6);line-height:var(--lh-h6)}
+.text-overlay{font-size:var(--text-overlay);line-height:var(--lh-overlay);font-weight:500;text-shadow:var(--shadow-overlay-text)}
+[class^="icon-"],[class*=" icon-"]{font-size:24px;line-height:1;display:inline-block}

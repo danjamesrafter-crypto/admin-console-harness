@@ -1,0 +1,17 @@
+/* Source: tailwind.config.js fontSize scale. Headings weight 500, paragraphs weight 400. Single family: Inter. */
+:root{
+  --text-h1:22px;--lh-h1:normal;/* @kind other */
+  --text-h2:18px;--lh-h2:normal;/* @kind other */
+  --text-h3:16px;--lh-h3:normal;/* @kind other */
+  --text-h4:14px;--lh-h4:normal;/* @kind other */
+  --text-h5:12px;--lh-h5:130%;/* @kind other */
+  --text-h6:10px;--lh-h6:120%;/* @kind other */
+  --text-p1:18px;--lh-p1:140%;/* @kind other */
+  --text-p2:14px;--lh-p2:140%;/* @kind other */
+  --text-p3:12px;--lh-p3:140%;/* @kind other */
+  --text-p4:10px;--lh-p4:130%;/* @kind other */
+  --text-p5:8px;--lh-p5:120%;/* @kind other */
+  --text-overlay:10px;--lh-overlay:120%;/* @kind other */--shadow-overlay-text:0px 1px 2px rgba(0,0,0,0.05);
+  --text-base:14px;--lh-base:140%;/* @kind other */
+  --weight-regular:400;--weight-medium:500;--weight-semibold:600;
+}

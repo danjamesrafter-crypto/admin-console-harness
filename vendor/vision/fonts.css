@@ -1,0 +1,4 @@
+/* Vision uses Inter (variable, 100–900) loaded from Google Fonts — the source repo ships no local Inter files.
+   The icon glyph font (Flywheel-Vision-Icons) is declared in ../assets/icons/vision-icons.css */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+:root{--font-sans:'Inter',sans-serif;--font-icons:'Flywheel-Vision-Icons'}

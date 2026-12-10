@@ -1,0 +1,1373 @@
+/* Vision Design System (React) — components/bundle.css.
+   Assembled from the project's stylesheets (styles.css → tokens/*.css, assets/icons/vision-icons.css).
+   Colors, shadows, spacing, radii, sizes, font families, type styles and the icon @font-face now live in
+   tokens.json (compiled to tokens.css, loaded before this file). What stays here is what the page does not
+   declare: the Google Fonts import, element defaults, typography/motion variables, the icon glyph classes,
+   and the class/attribute-scoped theme blocks (.vision-light, .vision-dark, [data-mode="dark"]) that the
+   bundle and the UI kits switch on. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
+/* ---- typography variables (tailwind.config.js fontSize scale) ---- */
+/* Source: tailwind.config.js fontSize scale. Headings weight 500, paragraphs weight 400. Single family: Inter. */
+:root{
+  --text-h1:22px;--lh-h1:normal;/* @kind other */
+  --text-h2:18px;--lh-h2:normal;/* @kind other */
+  --text-h3:16px;--lh-h3:normal;/* @kind other */
+  --text-h4:14px;--lh-h4:normal;/* @kind other */
+  --text-h5:12px;--lh-h5:130%;/* @kind other */
+  --text-h6:10px;--lh-h6:120%;/* @kind other */
+  --text-p1:18px;--lh-p1:140%;/* @kind other */
+  --text-p2:14px;--lh-p2:140%;/* @kind other */
+  --text-p3:12px;--lh-p3:140%;/* @kind other */
+  --text-p4:10px;--lh-p4:130%;/* @kind other */
+  --text-p5:8px;--lh-p5:120%;/* @kind other */
+  --text-overlay:10px;--lh-overlay:120%;/* @kind other */
+  --text-base:14px;--lh-base:140%;/* @kind other */
+  --weight-regular:400;--weight-medium:500;--weight-semibold:600;
+}
+
+/* ---- motion, opacity, grid (component CSS) ---- */
+/* Shadows from tailwind.config.js boxShadow; motion from component CSS. */
+:root{
+  --ease-standard:ease-in-out;/* @kind other */--duration-standard:300ms;/* @kind other */         /* buttons: transition 300ms ease-in-out */
+  --ease-pop:cubic-bezier(0.16,1,0.3,1);/* @kind other */--duration-pop:400ms;/* @kind other */    /* menus/popovers slide+fade */
+  --ease-collapse:cubic-bezier(0.87,0,0.13,1);/* @kind other */--duration-collapse:300ms;/* @kind other */
+  --ease-progress:cubic-bezier(0.65,0,0.35,1);/* @kind other */--duration-progress:660ms;/* @kind other */
+  --opacity-disabled:0.4;/* @kind other */
+  --grid-columns:12;/* @kind other */ /* from tokens/spacing.css */
+  --overlay:var(--separations-overlay);
+}
+
+/* ---- theme scopes: same values as tokens.json, for an element wrapped in a theme class ---- */
+.vision-light, .vision-light-theme {
+  --card-background: rgba(255, 255, 255, 1);
+  --card-header: rgba(249, 249, 249, 1);
+  --page-light: rgba(255, 255, 255, 1);
+  --page-shaded: rgba(241, 243, 244, 1);
+  --sidebar-base: rgba(10, 25, 54, 1);
+  --primary-base: rgba(27, 104, 250, 1);
+  --primary-medium: rgba(22, 83, 200, 1);
+  --primary-dark: rgba(16, 62, 150, 1);
+  --primary-light: rgba(232, 240, 255, 1);
+  --primary-hover: rgba(27, 105, 250, 0.05);
+  --primary-focus: rgba(27, 105, 250, 0.10);
+  --primary-border: rgba(27, 105, 250, 0.4);
+  --secondary-base: rgba(176, 128, 252, 1);
+  --secondary-medium: rgba(141, 102, 202, 1);
+  --secondary-dark: rgba(106, 77, 151, 1);
+  --secondary-light: rgba(247, 242, 255, 1);
+  --secondary-hover: rgba(176, 129, 252, 0.05);
+  --secondary-focus: rgba(176, 129, 252, 0.10);
+  --secondary-border: rgba(176, 129, 252, 0.4);
+  --slate-base: rgba(116, 130, 149, 1);
+  --slate-medium: rgba(93, 104, 119, 1);
+  --slate-dark: rgba(70, 78, 89, 1);
+  --slate-light: rgba(241, 243, 244, 1);
+  --slate-hover: rgba(116, 130, 149, 0.05);
+  --slate-focus: rgba(116, 130, 149, 0.10);
+  --slate-border: rgba(116, 130, 149, 0.4);
+  --green-base: rgba(20, 174, 92, 1);
+  --green-medium: rgba(12, 146, 75, 1);
+  --green-dark: rgba(7, 109, 55, 1);
+  --green-light: rgba(233, 249, 239, 1);
+  --green-hover: rgba(20, 174, 92, 0.05);
+  --green-focus: rgba(20, 174, 92, 0.10);
+  --green-border: rgba(20, 174, 92, 0.4);
+  --orange-base: rgba(196, 126, 9, 1);
+  --orange-medium: rgba(172, 111, 8, 1);
+  --orange-dark: rgba(147, 95, 7, 1);
+  --orange-light: rgba(254, 245, 231, 1);
+  --orange-hover: rgba(245, 158, 11, 0.05);
+  --orange-focus: rgba(245, 158, 11, 0.10);
+  --orange-border: rgba(245, 158, 11, 0.4);
+  --red-base: rgba(215, 61, 61, 1);
+  --red-medium: rgba(167, 48, 48, 1);
+  --red-dark: rgba(120, 34, 34, 1);
+  --red-light: rgba(253, 236, 236, 1);
+  --red-hover: rgba(240, 67, 67, 0.05);
+  --red-focus: rgba(240, 67, 67, 0.10);
+  --red-border: rgba(240, 67, 67, 0.4);
+  --separations-base: rgba(227, 230, 234, 1);
+  --separations-border: rgba(230, 230, 234, 1);
+  --separations-divider: rgba(0, 0, 0, 0.15);
+  --separations-input: rgba(0, 0, 0, 0.25);
+  --separations-overlay: rgba(0, 0, 0, 0.25);
+  --typography-base: rgba(0, 0, 0, 1);
+  --typography-contrast: rgba(255, 255, 255, 1);
+  --typography-muted: rgba(93, 104, 119, 1);
+  --typography-light: rgba(137, 150, 169, 1);
+  --typography-disabled: rgba(196, 196, 196, 1);
+  --shadow-base: rgba(0, 0, 0, 0.102);
+  --shadow-light: rgba(0, 0, 0, 0.051);
+  /* semantic aliases */
+  --text-body: var(--typography-muted);
+  --text-heading: var(--typography-base);
+  --text-placeholder: var(--typography-light);
+  --surface-page: var(--page-light);
+  --surface-page-shaded: var(--page-shaded);
+  --surface-card: var(--card-background);
+  --surface-card-header: var(--card-header);
+  --surface-viewport: #000;
+  --border-panel: var(--separations-border);
+  --border-input: var(--separations-input);
+  --border-divider: var(--separations-divider);
+  --action-primary: var(--primary-base);
+  --action-primary-hover: var(--primary-medium);
+  --action-primary-active: var(--primary-dark);
+  --status-success: var(--green-base);
+  --status-warning: var(--orange-base);
+  --status-error: var(--red-base);
+  --status-info: var(--primary-base);
+  --status-discover: var(--secondary-base);
+}
+[data-mode="dark"], .vision-dark, .vision-dark-theme {
+  --card-background: rgba(3, 14, 35, 1);
+  --card-header: rgba(10, 26, 54, 1);
+  --page-light: rgba(0, 1, 2, 1);
+  --page-shaded: rgba(0, 1, 4, 1);
+  --sidebar-base: rgba(10, 25, 54, 1);
+  --primary-base: rgba(118, 164, 252, 1);
+  --primary-medium: rgba(91, 131, 206, 1);
+  --primary-dark: rgba(68, 102, 164, 1);
+  --primary-light: rgba(232, 240, 255, 1);
+  --primary-hover: rgba(118, 164, 252, 0.15);
+  --primary-focus: rgba(118, 164, 252, 0.25);
+  --primary-border: rgba(118, 164, 252, 0.50);
+  --secondary-base: rgba(208, 179, 253, 1);
+  --secondary-medium: rgba(184, 141, 252, 1);
+  --secondary-dark: rgba(158, 115, 227, 1);
+  --secondary-light: rgba(247, 242, 255, 1);
+  --secondary-hover: rgba(208, 179, 253, 0.15);
+  --secondary-focus: rgba(208, 179, 253, 0.25);
+  --secondary-border: rgba(208, 179, 253, 0.50);
+  --slate-base: rgba(199, 205, 213, 1);
+  --slate-medium: rgba(172, 180, 191, 1);
+  --slate-dark: rgba(116, 130, 149, 1);
+  --slate-light: rgba(241, 243, 244, 1);
+  --slate-hover: rgba(199, 205, 213, 0.15);
+  --slate-focus: rgba(199, 205, 213, 0.25);
+  --slate-border: rgba(199, 205, 213, 0.50);
+  --green-base: rgba(122, 220, 158, 1);
+  --green-medium: rgba(78, 209, 126, 1);
+  --green-dark: rgba(34, 197, 94, 1);
+  --green-light: rgba(233, 249, 239, 1);
+  --green-hover: rgba(122, 220, 158, 0.15);
+  --green-focus: rgba(122, 220, 158, 0.25);
+  --green-border: rgba(122, 220, 158, 0.50);
+  --orange-base: rgba(249, 197, 109, 1);
+  --orange-medium: rgba(247, 177, 60, 1);
+  --orange-dark: rgba(245, 158, 11, 1);
+  --orange-light: rgba(254, 245, 231, 1);
+  --orange-hover: rgba(249, 197, 109, 0.15);
+  --orange-focus: rgba(249, 197, 109, 0.25);
+  --orange-border: rgba(249, 197, 109, 0.50);
+  --red-base: rgba(241, 87, 87, 1);
+  --red-medium: rgba(239, 68, 68, 1);
+  --red-dark: rgba(191, 54, 54, 1);
+  --red-light: rgba(253, 236, 236, 1);
+  --red-hover: rgba(245, 143, 143, 0.15);
+  --red-focus: rgba(245, 143, 143, 0.25);
+  --red-border: rgba(245, 143, 143, 0.50);
+  --separations-base: rgba(30, 49, 84, 1);
+  --separations-border: rgba(64, 94, 151, 1);
+  --separations-divider: rgba(255, 255, 255, 0.2);
+  --separations-input: rgba(255, 255, 255, 0.35);
+  --separations-overlay: rgba(0, 0, 0, 0.35);
+  --typography-base: rgba(255, 255, 255, 1);
+  --typography-contrast: rgba(3, 10, 25, 1);
+  --typography-muted: rgba(202, 215, 231, 1);
+  --typography-light: rgba(133, 149, 171, 1);
+  --typography-disabled: rgba(78, 86, 101, 1);
+  --shadow-base: rgba(0, 0, 0, 0.10);
+  --shadow-light: rgba(0, 0, 0, 0.50);
+}
+
+/* ---- element defaults (lib/index.css) ---- */
+/* Element defaults mirrored from lib/index.css */
+:root{scrollbar-color:var(--typography-light) var(--slate-hover)}
+body{margin:0;font-family:var(--font-sans);font-size:var(--text-base);line-height:var(--lh-base);font-weight:400;color:var(--typography-base);background:var(--page-light)}
+svg{pointer-events:none}
+a{text-decoration:underline;color:var(--primary-base);cursor:pointer}
+a:hover{text-decoration:none}
+a:active{text-decoration:none;outline:2px solid var(--primary-dark);border-radius:4px}
+a:visited{color:var(--secondary-base)}
+p{margin:0;color:var(--typography-muted);font-size:var(--text-p2);line-height:var(--lh-p2)}
+h1,h2,h3,h4,h5,h6{margin:0;color:var(--typography-base);font-weight:500}
+h1{font-size:var(--text-h1);line-height:var(--lh-h1)}
+h2{font-size:var(--text-h2);line-height:var(--lh-h2)}
+h3{font-size:var(--text-h3);line-height:var(--lh-h3)}
+h4{font-size:var(--text-h4);line-height:var(--lh-h4)}
+h5{font-size:var(--text-h5);line-height:var(--lh-h5)}
+h6{font-size:var(--text-h6);line-height:var(--lh-h6)}
+.text-overlay{font-size:var(--text-overlay);line-height:var(--lh-overlay);font-weight:500;text-shadow:var(--shadow-overlay-text)}
+[class^="icon-"],[class*=" icon-"]{font-size:24px;line-height:1;display:inline-block}
+
+/* ---- Flywheel-Vision-Icons glyph classes (IcoMoon) ---- */
+[class^="icon-"], [class*=" icon-"] {
+  /* use !important to prevent issues with browser extensions that change fonts */
+  font-family: 'Flywheel-Vision-Icons' !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  
+  /* Enable Ligatures ================ */
+  letter-spacing: 0;
+  -webkit-font-feature-settings: "liga";
+  -moz-font-feature-settings: "liga=1";
+  -moz-font-feature-settings: "liga";
+  -ms-font-feature-settings: "liga" 1;
+  font-feature-settings: "liga";
+  -webkit-font-variant-ligatures: discretionary-ligatures;
+  font-variant-ligatures: discretionary-ligatures;
+
+  /* Better Font Rendering =========== */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.icon-eye-modern-square-read:before {
+  content: "\ea5c";
+}
+.icon-task-list-add-checkmark:before {
+  content: "\ea5d";
+}
+.icon-star-ai-artificial-intelligence:before {
+  content: "\e975";
+}
+.icon-moon-night-mode:before {
+  content: "\ea58";
+}
+.icon-message-chat-add-plus:before {
+  content: "\ea59";
+}
+.icon-trash-bin-warning:before {
+  content: "\ea5a";
+}
+.icon-pen-edit-compose-New-Chat:before {
+  content: "\ea5b";
+}
+.icon-thumbs-down-dislike:before {
+  content: "\ea54";
+}
+.icon-mouse-scroll:before {
+  content: "\ea55";
+}
+.icon-folder-move:before {
+  content: "\ea56";
+}
+.icon-documents-file-move-arrow-right:before {
+  content: "\ea57";
+}
+.icon-contract-vertical:before {
+  content: "\ea46";
+}
+.icon-stretch-vertical:before {
+  content: "\ea47";
+}
+.icon-grid-layout-9-square:before {
+  content: "\ea48";
+}
+.icon-git-add-branch:before {
+  content: "\ea49";
+}
+.icon-git-branch:before {
+  content: "\ea4a";
+}
+.icon-git-merge-draft:before {
+  content: "\ea4b";
+}
+.icon-git-merge:before {
+  content: "\ea4c";
+}
+.icon-git-pull-request-2:before {
+  content: "\ea4d";
+}
+.icon-conversion-exchange:before {
+  content: "\ea4e";
+}
+.icon-archive-documents-box-big:before {
+  content: "\ea4f";
+}
+.icon-cursor-click:before {
+  content: "\ea50";
+}
+.icon-document-file-deleted-cross-remove-center-cancel:before {
+  content: "\ea51";
+}
+.icon-documents-file-checkmark:before {
+  content: "\ea52";
+}
+.icon-file-blank-search:before {
+  content: "\ea53";
+}
+.icon-user-profile-cards-pool:before {
+  content: "\ea3b";
+}
+.icon-certificate:before {
+  content: "\ea3c";
+}
+.icon-check-mark-certificate:before {
+  content: "\ea3d";
+}
+.icon-server-databases-checkmark-user:before {
+  content: "\ea3e";
+}
+.icon-arrow-up-high-priority:before {
+  content: "\ea3f";
+}
+.icon-arrow-up-low-priority:before {
+  content: "\ea40";
+}
+.icon-stop-minus:before {
+  content: "\ea41";
+}
+.icon-document-file-checkmark-bottom-left:before {
+  content: "\ea42";
+}
+.icon-monitor-computer:before {
+  content: "\ea43";
+}
+.icon-arrow-redo:before {
+  content: "\ea44";
+}
+.icon-arrow-undo:before {
+  content: "\ea45";
+}
+.icon-folders-copy-expand-arrow-down:before {
+  content: "\ea39";
+}
+.icon-folders-copy-expand-arrow-up:before {
+  content: "\ea3a";
+}
+.icon-clock-hour-4:before {
+  content: "\ea32";
+}
+.icon-documents-file:before {
+  content: "\ea33";
+}
+.icon-expand-pathfinder-dot-square-segmentation:before {
+  content: "\ea34";
+}
+.icon-square-fill-outline:before {
+  content: "\ea35";
+}
+.icon-square-fill:before {
+  content: "\ea36";
+}
+.icon-square-outline:before {
+  content: "\ea37";
+}
+.icon-flywheel-viewer-mark-logo:before {
+  content: "\ea38";
+}
+.icon-filter-sort-check-mark:before {
+  content: "\ea2e";
+}
+.icon-filter-sort-delete:before {
+  content: "\ea2f";
+}
+.icon-filter-sort-add:before {
+  content: "\ea31";
+}
+.icon-chevron-input-number:before {
+  content: "\ea30";
+}
+.icon-shield-protect:before {
+  content: "\ea29";
+}
+.icon-3d-sphere-rotate-arrows:before {
+  content: "\ea2b";
+}
+.icon-livewire-tool:before {
+  content: "\ea2c";
+}
+.icon-bezier-curve:before {
+  content: "\ea2d";
+}
+.icon-technology-cube-3d:before {
+  content: "\ea28";
+}
+.icon-brightness-photo-edit:before {
+  content: "\bea29";
+}
+.icon-target-space-object-select:before {
+  content: "\ea2a";
+}
+.icon-crown-style-circle:before {
+  content: "\ea27";
+}
+.icon-hammer-legal-square:before {
+  content: "\ea18";
+}
+.icon-browser-internet-web-windows:before {
+  content: "\ea26";
+}
+.icon-settings-adjust:before {
+  content: "\e912";
+}
+.icon-lock-unlock:before {
+  content: "\e939";
+}
+.icon-private-mode-protection-circle:before {
+  content: "\ea17";
+}
+.icon-ai:before {
+  content: "\ea19";
+}
+.icon-reader-studies:before {
+  content: "\ea1a";
+}
+.icon-shapes-objects:before {
+  content: "\ea1b";
+}
+.icon-cloud-upload:before {
+  content: "\ea1c";
+}
+.icon-floppy-save:before {
+  content: "\ea1d";
+}
+.icon-text-input-form:before {
+  content: "\ea1e";
+}
+.icon-document-file-add-plus-bottom-left:before {
+  content: "\ea1f";
+}
+.icon-document-file-upload-bottom-center:before {
+  content: "\ea20";
+}
+.icon-paint-roller:before {
+  content: "\ea21";
+}
+.icon-brush-edit-create:before {
+  content: "\ea22";
+}
+.icon-bucket-paint:before {
+  content: "\ea23";
+}
+.icon-edit-erase:before {
+  content: "\ea24";
+}
+.icon-grid-dot-square:before {
+  content: "\ea25";
+}
+.icon-column-edit:before {
+  content: "\ea0c";
+}
+.icon-molecule:before {
+  content: "\ea0d";
+}
+.icon-invoice-checkmark-paid:before {
+  content: "\ea0e";
+}
+.icon-invoice:before {
+  content: "\ea0f";
+}
+.icon-pause:before {
+  content: "\ea10";
+}
+.icon-calendar-arrow-left-center:before {
+  content: "\ea11";
+}
+.icon-file-blank-image-load-mask:before {
+  content: "\ea12";
+}
+.icon-closed-freehand-vector-poly:before {
+  content: "\ea13";
+}
+.icon-curve-object-secet-cursor:before {
+  content: "\ea14";
+}
+.icon-freehand-vector-poly:before {
+  content: "\ea15";
+}
+.icon-pen-edit-circle:before {
+  content: "\ea16";
+}
+.icon-code-block-embed:before {
+  content: "\e9fd";
+}
+.icon-italic:before {
+  content: "\e9fe";
+}
+.icon-list-paragraph-number:before {
+  content: "\e9ff";
+}
+.icon-list-paragraph:before {
+  content: "\ea00";
+}
+.icon-text-bold:before {
+  content: "\ea01";
+}
+.icon-text-cross:before {
+  content: "\ea02";
+}
+.icon-text-h1:before {
+  content: "\ea03";
+}
+.icon-text-h2:before {
+  content: "\ea04";
+}
+.icon-text-underline:before {
+  content: "\ea05";
+}
+.icon-twitter:before {
+  content: "\ea06";
+}
+.icon-smiley-emoji-face:before {
+  content: "\ea07";
+}
+.icon-exchange:before {
+  content: "\ea08";
+}
+.icon-markdown:before {
+  content: "\ea09";
+}
+.icon-quote:before {
+  content: "\ea0a";
+}
+.icon-measure-ruler-calibration:before {
+  content: "\ea0b";
+}
+.icon-zendesk-logo:before {
+  content: "\e9f1";
+}
+.icon-add-server-databases-endpoint:before {
+  content: "\e9f2";
+}
+.icon-cloud-network-add:before {
+  content: "\e9f3";
+}
+.icon-server-database-endpoint:before {
+  content: "\e9f4";
+}
+.icon-book-lab-flask:before {
+  content: "\e9f5";
+}
+.icon-list-test-lab-flask:before {
+  content: "\e9f6";
+}
+.icon-test-lab-flask:before {
+  content: "\e9f7";
+}
+.icon-message-checkmark-sent:before {
+  content: "\e9f8";
+}
+.icon-send-message-share:before {
+  content: "\e9f9";
+}
+.icon-flywheel-mark-logo:before {
+  content: "\e9fa";
+}
+.icon-speed-dashboard:before {
+  content: "\e9fb";
+}
+.icon-arrange-filter-sort:before {
+  content: "\e9fc";
+}
+.icon-delivery-shipment-packages:before {
+  content: "\e9bb";
+}
+.icon-color-ven-design-profile-central:before {
+  content: "\e9ce";
+}
+.icon-home-modern-door:before {
+  content: "\e9e4";
+}
+.icon-tasklist-to-do-checkmark:before {
+  content: "\e9eb";
+}
+.icon-user-profile-group-discovery:before {
+  content: "\e999";
+}
+.icon-flip-horizontal:before {
+  content: "\e9b5";
+}
+.icon-flip-vertical:before {
+  content: "\e9b6";
+}
+.icon-facebook:before {
+  content: "\e9b7";
+}
+.icon-github-color-login:before {
+  content: "\e9b8";
+}
+.icon-linkedin:before {
+  content: "\e9b9";
+}
+.icon-youtube:before {
+  content: "\e9ba";
+}
+.icon-server-databases-connect:before {
+  content: "\e9bc";
+}
+.icon-server-databases-download:before {
+  content: "\e9bd";
+}
+.icon-server-databases-minimal-download:before {
+  content: "\e9be";
+}
+.icon-server-databases-sync:before {
+  content: "\e9bf";
+}
+.icon-graduate-hat:before {
+  content: "\e9c0";
+}
+.icon-blocks-code-test-checkmark:before {
+  content: "\e9c1";
+}
+.icon-camera-photo-capture:before {
+  content: "\e9c2";
+}
+.icon-photo-edit-brightness-invert:before {
+  content: "\e9c3";
+}
+.icon-unlimited-repeat-subscription-circle:before {
+  content: "\e9c4";
+}
+.icon-mute:before {
+  content: "\e9c5";
+}
+.icon-volume-full:before {
+  content: "\e9c6";
+}
+.icon-hand-money-currency:before {
+  content: "\e9c7";
+}
+.icon-bookmark-plus-add:before {
+  content: "\e9c8";
+}
+.icon-circle:before {
+  content: "\e9c9";
+}
+.icon-clip-attachment:before {
+  content: "\e9ca";
+}
+.icon-code-text:before {
+  content: "\e9cb";
+}
+.icon-document-status-done-checkmark:before {
+  content: "\e9cc";
+}
+.icon-done-check-tracked:before {
+  content: "\e9cd";
+}
+.icon-home-modern-option-lines:before {
+  content: "\e9cf";
+}
+.icon-keyboard:before {
+  content: "\e9d0";
+}
+.icon-line:before {
+  content: "\e9d1";
+}
+.icon-link-unlink:before {
+  content: "\e9d2";
+}
+.icon-measure-angle:before {
+  content: "\e9d3";
+}
+.icon-media-library-imports-dowload:before {
+  content: "\e9d4";
+}
+.icon-message-chat-info:before {
+  content: "\e9d5";
+}
+.icon-microphone-mic-rec-circle:before {
+  content: "\e9d6";
+}
+.icon-microphone-mic-rec:before {
+  content: "\e9d7";
+}
+.icon-microphone-mic-recording-circle:before {
+  content: "\e9d8";
+}
+.icon-pie-graph-chart-sample:before {
+  content: "\e9d9";
+}
+.icon-plus-add-rectangle:before {
+  content: "\e9da";
+}
+.icon-polygon:before {
+  content: "\e9db";
+}
+.icon-rotate-arrow-manual:before {
+  content: "\e9dc";
+}
+.icon-rotate-item-left:before {
+  content: "\e9dd";
+}
+.icon-rotate-item-right:before {
+  content: "\e9de";
+}
+.icon-stars-light-sparkle:before {
+  content: "\e9df";
+}
+.icon-undone-uncheck-untracked:before {
+  content: "\e9e0";
+}
+.icon-clap-applause-hands:before {
+  content: "\e9e1";
+}
+.icon-email-mail-checkmark-group:before {
+  content: "\e9e2";
+}
+.icon-circle-ellipses:before {
+  content: "\e9e3";
+}
+.icon-crosshair:before {
+  content: "\e9e5";
+}
+.icon-cursor-select:before {
+  content: "\e9e6";
+}
+.icon-draw-rectangle:before {
+  content: "\e9e7";
+}
+.icon-ruler-bidirectional:before {
+  content: "\e9e8";
+}
+.icon-ruler:before {
+  content: "\e9e9";
+}
+.icon-workspace-mode:before {
+  content: "\e9ea";
+}
+.icon-creative-commons:before {
+  content: "\e9ec";
+}
+.icon-free-rights:before {
+  content: "\e9ed";
+}
+.icon-hammer-screwdriver:before {
+  content: "\e9ee";
+}
+.icon-arrow-annotate:before {
+  content: "\e9ef";
+}
+.icon-arrow:before {
+  content: "\e9f0";
+}
+.icon-notebook-open:before {
+  content: "\e998";
+}
+.icon-windows:before {
+  content: "\e963";
+}
+.icon-add-new-create:before {
+  content: "\e969";
+}
+.icon-add-row-above:before {
+  content: "\e96a";
+}
+.icon-add-row-below:before {
+  content: "\e96b";
+}
+.icon-arrow-rotate-restore:before {
+  content: "\e96c";
+}
+.icon-arrow-rotate:before {
+  content: "\e96d";
+}
+.icon-arrow-back-collapse:before {
+  content: "\e96e";
+}
+.icon-arrow-forward-collapse:before {
+  content: "\e96f";
+}
+.icon-barcode-serial:before {
+  content: "\e97a";
+}
+.icon-barcode-stack-scan:before {
+  content: "\e97b";
+}
+.icon-button-form-element:before {
+  content: "\e97c";
+}
+.icon-calendar-schedule:before {
+  content: "\e97d";
+}
+.icon-chat-messages-bubble:before {
+  content: "\e97e";
+}
+.icon-checklist-tasks-chechmark-square:before {
+  content: "\e97f";
+}
+.icon-color-design-profile:before {
+  content: "\e980";
+}
+.icon-computer-chip:before {
+  content: "\e981";
+}
+.icon-contrast-photo-edit:before {
+  content: "\e982";
+}
+.icon-document-file-list-protocol:before {
+  content: "\e983";
+}
+.icon-drag-drop-indicator:before {
+  content: "\e984";
+}
+.icon-form-metadata-element:before {
+  content: "\e985";
+}
+.icon-full-screen-zoom:before {
+  content: "\e986";
+}
+.icon-layout:before {
+  content: "\e987";
+}
+.icon-header-form-element:before {
+  content: "\e988";
+}
+.icon-human-artificial-intelligence:before {
+  content: "\e989";
+}
+.icon-image-photo-copy-left-down:before {
+  content: "\e98a";
+}
+.icon-image-picture-square:before {
+  content: "\e98b";
+}
+.icon-items-group-elements:before {
+  content: "\e98c";
+}
+.icon-layers:before {
+  content: "\e98d";
+}
+.icon-menu-burger-handle:before {
+  content: "\e98e";
+}
+.icon-menu-list-form-square:before {
+  content: "\e98f";
+}
+.icon-message-chat-question-support:before {
+  content: "\e990";
+}
+.icon-message-question-checkmark:before {
+  content: "\e991";
+}
+.icon-minus:before {
+  content: "\e992";
+}
+.icon-mouse-big:before {
+  content: "\e993";
+}
+.icon-move:before {
+  content: "\e994";
+}
+.icon-music-play-resume:before {
+  content: "\e995";
+}
+.icon-music-stop:before {
+  content: "\e996";
+}
+.icon-notebook-add-plus:before {
+  content: "\e997";
+}
+.icon-notebook-pen-edit:before {
+  content: "\e99a";
+}
+.icon-notebook:before {
+  content: "\e99b";
+}
+.icon-notes-pen:before {
+  content: "\e99c";
+}
+.icon-object-search-zoom-plus:before {
+  content: "\e99d";
+}
+.icon-pencil-edit-create:before {
+  content: "\e99e";
+}
+.icon-protection-target:before {
+  content: "\e99f";
+}
+.icon-rotate:before {
+  content: "\e9a0";
+}
+.icon-scanner:before {
+  content: "\e9a1";
+}
+.icon-search-user-profile-person:before {
+  content: "\e9a2";
+}
+.icon-search-zoom-minus:before {
+  content: "\e9a3";
+}
+.icon-search-zoom-plus:before {
+  content: "\e9a4";
+}
+.icon-section-form-element:before {
+  content: "\e9a5";
+}
+.icon-server-databases-key-protection:before {
+  content: "\e9a6";
+}
+.icon-server-databases-sync-import:before {
+  content: "\e9a7";
+}
+.icon-servers-database:before {
+  content: "\e9a8";
+}
+.icon-target:before {
+  content: "\e9a9";
+}
+.icon-text-long:before {
+  content: "\e9aa";
+}
+.icon-text-short-form-element:before {
+  content: "\e9ab";
+}
+.icon-timer-clock-style:before {
+  content: "\e9ac";
+}
+.icon-user-document:before {
+  content: "\e9ad";
+}
+.icon-video-player-controls:before {
+  content: "\e9ae";
+}
+.icon-visible-eye-hidden:before {
+  content: "\e9af";
+}
+.icon-window-finder-resize-arrow-down:before {
+  content: "\e9b0";
+}
+.icon-window-finder-resize-arrow-up:before {
+  content: "\e9b1";
+}
+.icon-window-resize-left:before {
+  content: "\e9b2";
+}
+.icon-window-resize-right:before {
+  content: "\e9b3";
+}
+.icon-window-zoom-plus-loupe:before {
+  content: "\e9b4";
+}
+.icon-laptop-health-medical-cross:before {
+  content: "\e971";
+}
+.icon-radiology-scan-circle:before {
+  content: "\e974";
+}
+.icon-money-coin:before {
+  content: "\e965";
+}
+.icon-brain:before {
+  content: "\e972";
+}
+.icon-dna-hospital-medical:before {
+  content: "\e973";
+}
+.icon-lungs:before {
+  content: "\e976";
+}
+.icon-protective-mask:before {
+  content: "\e977";
+}
+.icon-radiology-scan:before {
+  content: "\e978";
+}
+.icon-stomach:before {
+  content: "\e979";
+}
+.icon-cash-banknotes:before {
+  content: "\e964";
+}
+.icon-money-dollar:before {
+  content: "\e966";
+}
+.icon-money:before {
+  content: "\e967";
+}
+.icon-cloud-storage-checkmark:before {
+  content: "\e968";
+}
+.icon-modalities:before {
+  content: "\e970";
+}
+.icon-search-loop:before {
+  content: "\e936";
+}
+.icon-question-circle:before {
+  content: "\e921";
+}
+.icon-earth-globe-fail:before {
+  content: "\e935";
+}
+.icon-user-setting-gear:before {
+  content: "\e909";
+}
+.icon-user-delete-cross:before {
+  content: "\e95b";
+}
+.icon-apply-copy-duplicate:before {
+  content: "\e95c";
+}
+.icon-arrow-down:before {
+  content: "\e95d";
+}
+.icon-arrow-up:before {
+  content: "\e95e";
+}
+.icon-grid-layout:before {
+  content: "\e95f";
+}
+.icon-folder-blank:before {
+  content: "\e960";
+}
+.icon-folder-group:before {
+  content: "\e961";
+}
+.icon-file-text:before {
+  content: "\e962";
+}
+.icon-edit-boxed:before {
+  content: "\e922";
+}
+.icon-chart-trend-square:before {
+  content: "\e900";
+}
+.icon-layout-grid:before {
+  content: "\e901";
+}
+.icon-files-library-content:before {
+  content: "\e902";
+}
+.icon-user-lock:before {
+  content: "\e903";
+}
+.icon-lock:before {
+  content: "\e904";
+}
+.icon-add-user:before {
+  content: "\e905";
+}
+.icon-user-checked:before {
+  content: "\e906";
+}
+.icon-user-group:before {
+  content: "\e907";
+}
+.icon-user-key:before {
+  content: "\e908";
+}
+.icon-thumbs-up-like:before {
+  content: "\e90a";
+}
+.icon-apple:before {
+  content: "\e90b";
+}
+.icon-gitlab:before {
+  content: "\e90c";
+}
+.icon-linux:before {
+  content: "\e90d";
+}
+.icon-add-server:before {
+  content: "\e90e";
+}
+.icon-server-checkmark:before {
+  content: "\e90f";
+}
+.icon-server-upload:before {
+  content: "\e910";
+}
+.icon-server:before {
+  content: "\e911";
+}
+.icon-data-tree:before {
+  content: "\e913";
+}
+.icon-add-circle:before {
+  content: "\e914";
+}
+.icon-bell-notification:before {
+  content: "\e915";
+}
+.icon-bookmark:before {
+  content: "\e916";
+}
+.icon-chart-square:before {
+  content: "\e917";
+}
+.icon-checklist:before {
+  content: "\e918";
+}
+.icon-clock-history:before {
+  content: "\e919";
+}
+.icon-clock-loading:before {
+  content: "\e91a";
+}
+.icon-close-circled:before {
+  content: "\e91b";
+}
+.icon-close:before {
+  content: "\e91c";
+}
+.icon-copy-item:before {
+  content: "\e91d";
+}
+.icon-done-check:before {
+  content: "\e91e";
+}
+.icon-download-status:before {
+  content: "\e91f";
+}
+.icon-download:before {
+  content: "\e920";
+}
+.icon-edit:before {
+  content: "\e923";
+}
+.icon-email:before {
+  content: "\e924";
+}
+.icon-file-download:before {
+  content: "\e925";
+}
+.icon-files-library:before {
+  content: "\e926";
+}
+.icon-files:before {
+  content: "\e927";
+}
+.icon-filter:before {
+  content: "\e928";
+}
+.icon-flag:before {
+  content: "\e929";
+}
+.icon-information-circle:before {
+  content: "\e92a";
+}
+.icon-key:before {
+  content: "\e92b";
+}
+.icon-keychain:before {
+  content: "\e92c";
+}
+.icon-label-tag:before {
+  content: "\e92d";
+}
+.icon-link:before {
+  content: "\e92e";
+}
+.icon-loading-status-checkmark:before {
+  content: "\e92f";
+}
+.icon-logout:before {
+  content: "\e930";
+}
+.icon-menu-horizontal:before {
+  content: "\e931";
+}
+.icon-menu-vertical:before {
+  content: "\e932";
+}
+.icon-open:before {
+  content: "\e933";
+}
+.icon-pie-chart:before {
+  content: "\e934";
+}
+.icon-search:before {
+  content: "\e937";
+}
+.icon-setting-gear:before {
+  content: "\e938";
+}
+.icon-settings-gear-square:before {
+  content: "\e93a";
+}
+.icon-settings-gear:before {
+  content: "\e93b";
+}
+.icon-settings-select:before {
+  content: "\e93c";
+}
+.icon-share:before {
+  content: "\e93d";
+}
+.icon-show-visible:before {
+  content: "\e93e";
+}
+.icon-star:before {
+  content: "\e93f";
+}
+.icon-substract-group:before {
+  content: "\e940";
+}
+.icon-switch:before {
+  content: "\e941";
+}
+.icon-trash-delete:before {
+  content: "\e942";
+}
+.icon-upload:before {
+  content: "\e943";
+}
+.icon-user:before {
+  content: "\e944";
+}
+.icon-warning-circle:before {
+  content: "\e945";
+}
+.icon-warning:before {
+  content: "\e946";
+}
+.icon-icon-placeholder:before {
+  content: "\e947";
+}
+.icon-network-storage-alert:before {
+  content: "\e948";
+}
+.icon-folder-add:before {
+  content: "\e949";
+}
+.icon-folder-checked:before {
+  content: "\e94a";
+}
+.icon-folder-open:before {
+  content: "\e94b";
+}
+.icon-folder-share:before {
+  content: "\e94c";
+}
+.icon-document-file-blank:before {
+  content: "\e94d";
+}
+.icon-document-file-download:before {
+  content: "\e94e";
+}
+.icon-document-file-tar:before {
+  content: "\e94f";
+}
+.icon-document-file-zip:before {
+  content: "\e950";
+}
+.icon-document-visible:before {
+  content: "\e951";
+}
+.icon-documents-files:before {
+  content: "\e952";
+}
+.icon-arrow-back:before {
+  content: "\e953";
+}
+.icon-arrow-forward:before {
+  content: "\e954";
+}
+.icon-chevron-back:before {
+  content: "\e955";
+}
+.icon-chevron-down:before {
+  content: "\e956";
+}
+.icon-chevron-forward:before {
+  content: "\e957";
+}
+.icon-chevron-up:before {
+  content: "\e958";
+}
+.icon-embed-circle:before {
+  content: "\e959";
+}
+.icon-rotate-refresh:before {
+  content: "\e95a";
+}
+
+/* ---- glyphs added in the Angular library's font build (vision-master), codepoints from its SVG font ---- */
+.icon-arrow-3d-rotate:before {
+  content: "\ea62";
+}
+.icon-maps-protection-target:before {
+  content: "\ea63";
+}
+.icon-orientation-3d-axial-acquisition:before {
+  content: "\ea5e";
+}
+.icon-orientation-3d-coronal:before {
+  content: "\ea5f";
+}
+.icon-orientation-3d-reformat:before {
+  content: "\ea60";
+}
+.icon-orientation-3d-sagittal:before {
+  content: "\ea61";
+}
+.icon-pen-edit-compose-New-Chat:before {
+  content: "\ea5b";
+}
+
+/* ---- fix: ToolbarComboButton overflow chevron ----
+   The ported Popover wraps its trigger in a position:relative span, so the absolutely positioned
+   .fw-toolbar-combo-more chevron was placed beside the 50px button instead of on its edge
+   (the source uses Radix, which adds no wrapper). Let the wrapper cover the combo box and pass
+   pointer events through to the button beneath it; only the chevron and the open list stay clickable. */
+.fw-toolbar-combo > .fw-popover-wrap { position: absolute; inset: 0; display: block; pointer-events: none; }
+.fw-toolbar-combo > .fw-popover-wrap > span { display: contents; }
+.fw-toolbar-combo > .fw-popover-wrap .fw-toolbar-combo-more,
+.fw-toolbar-combo > .fw-popover-wrap .fw-popover { pointer-events: auto; }
+
+/* ---- ToolbarComboButton menu control (Figma Viewer-3.0 · Menu Control, 104472-110998) ----
+   The side trigger is a 10×40 strip centred on the 50px button, not a full-height 10×50 one. At rest the
+   16px chevron sits 2px toward the button; on hover it slides to centre (50ms) over a vertical gradient
+   that peaks at the middle, with a hairline on the button side. A selected (Focused) button uses the
+   denser gradient. Chevron ink: typography-light at rest, typography-base on hover; sidebar-base (fixed navy) on a selected button. */
+.fw-toolbar-combo-more-left, .fw-toolbar-combo-more-right { top: 5px; height: 40px; width: 10px; overflow: visible; }
+.fw-toolbar-combo-more-left .fw-icon, .fw-toolbar-combo-more-right .fw-icon { transition: transform 50ms ease-out; color: var(--typography-light); }
+.fw-toolbar-combo-more-left .fw-icon { transform: translateX(2px); }
+.fw-toolbar-combo-more-right .fw-icon { transform: translateX(-2px); }
+.fw-toolbar-combo-more-left:hover .fw-icon, .fw-toolbar-combo-more-right:hover .fw-icon { transform: translateX(0); color: var(--typography-base); }
+.fw-toolbar-combo-more-left:hover, .fw-toolbar-combo-more-right:hover {
+  background: linear-gradient(180deg, rgba(118,164,252,0) 0%, rgba(118,164,252,0.15) 50%, rgba(118,164,252,0) 100%);
+}
+.fw-toolbar-combo-more-left:hover { border-right: 1px solid rgba(64,94,151,0.05); }
+.fw-toolbar-combo-more-right:hover { border-left: 1px solid rgba(64,94,151,0.05); }
+.fw-toolbar-combo-selected .fw-toolbar-combo-more-left .fw-icon, .fw-toolbar-combo-selected .fw-toolbar-combo-more-right .fw-icon,
+.fw-toolbar-combo-selected .fw-toolbar-combo-more-left:hover .fw-icon, .fw-toolbar-combo-selected .fw-toolbar-combo-more-right:hover .fw-icon { color: var(--sidebar-base); }
+.fw-toolbar-combo-selected .fw-toolbar-combo-more-left:hover, .fw-toolbar-combo-selected .fw-toolbar-combo-more-right:hover {
+  background: linear-gradient(180deg, rgba(91,131,206,0) 0%, rgba(91,131,206,0.8) 51.442%, rgba(91,131,206,0) 100%);
+}
+.fw-toolbar-combo-selected .fw-toolbar-combo-more-left:hover { border-right-color: rgba(30,49,84,0.05); }
+.fw-toolbar-combo-selected .fw-toolbar-combo-more-right:hover { border-left-color: rgba(30,49,84,0.05); }
+
+/* ---- Chip sizing (Figma Vision Design System · Chips, 4964-73403) ----
+   Chip/Outlined is a fixed 24px: 1px border, 4px container padding, 16px icon/avatar/close, text 12px at
+   line-height 1.2 with 6px side padding; the count beside the title is regular weight in typography-light
+   (white at 60% on a filled chip). The port's 140% line-height + 16px min-height made the chip ~23px and the
+   text sit low; compact keeps its 14px inner cap. */
+.fw-chip { height: 24px; }
+.fw-chip .fw-chip-inner { padding: 0 4px; height: 100%; box-sizing: border-box; gap: 0; }
+.fw-chip .fw-chip-inner > .fw-icon:first-child { margin-left: 2px; }
+.fw-chip .fw-chip-text { line-height: 1.2; min-height: 0; margin: 0; padding: 0 6px; }
+.fw-chip .fw-chip-close { margin: 0; }
+.fw-chip-text b { font-weight: 600; }
+.fw-chip-on .fw-chip-text span { color: inherit; opacity: .6; }
+.fw-chip-compact { height: auto; }
+.fw-chip-compact .fw-chip-inner { max-height: 14px; padding: 2px; }
+
+/* ---- Stepper knockout surface (vision-react FwStep `variant`) ----
+   Each step paints a solid patch behind its number and text to hide the connector line that runs behind the row.
+   The patch must match the surface the stepper sits on; `variant` picks it (page-light default, as in the source). */
+.fw-step-bg-page-shaded .fw-step-content, .fw-step-bg-page-shaded .fw-step-deco { background: var(--page-shaded); border-color: var(--page-shaded); }
+.fw-step-bg-card-header .fw-step-content, .fw-step-bg-card-header .fw-step-deco { background: var(--card-header); border-color: var(--card-header); }
+.fw-step-bg-card-background .fw-step-content, .fw-step-bg-card-background .fw-step-deco { background: var(--card-background); border-color: var(--card-background); }
+.fw-step-bg-inherit .fw-step-content, .fw-step-bg-inherit .fw-step-deco { background: transparent; border-color: transparent; }
+
+/* ---- DateInput picker icon ----
+   The native date control draws the browser's own calendar glyph. Hide it (keep it clickable so the picker still
+   opens) and draw the library's calendar-schedule glyph over the same spot in primary-base. */
+.fw-date .fw-input-box { position: relative; }
+.fw-date input[type=date]::-webkit-calendar-picker-indicator,
+.fw-date input[type=datetime-local]::-webkit-calendar-picker-indicator,
+.fw-date input[type=time]::-webkit-calendar-picker-indicator { opacity: 0 !important; width: 22px; height: 22px; margin-left: .5rem; cursor: pointer; }
+.fw-date .fw-input-box::after { content: "\e97d"; font-family: "Flywheel-Vision-Icons"; font-size: 22px; line-height: 1; color: var(--primary-base); position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.fw-date .fw-input-box:has(input[type=time])::after { content: "\ea32"; }
+.fw-date .fw-input-box:has(input:disabled)::after { color: var(--typography-disabled); }
