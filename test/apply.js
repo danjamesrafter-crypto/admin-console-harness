@@ -1,6 +1,8 @@
 // Stubbed-SDK test of "Apply Setup To Test Project": installs missing gears via File Curator, adds + enables rules.
 const { chromium } = require('playwright'); const path = require('path');
+const REJECT = !!process.env.REJECT_PARENT;
 const stub = `
+const REJECT = ${REJECT};
 window.__calls = [];
 const G = [{ _id: 'g1', gear: { name: 'file-metadata-importer', version: '1.5.4' } }, { _id: 'gfc', gear: { name: 'file-curator', version: '1.0.7' } }];
 const RULES = [{ _id: 'r0', name: 'File Metadata Importer', gear_id: 'g1', disabled: true }];
@@ -20,6 +22,7 @@ window.Flywheel = { initExtension: async () => ({
     if (p === '/api/gears') return G;
     if (p === '/api/jobs/job1') return { state: ++jobPolls > 1 ? 'complete' : 'running' };
     if (p === '/api/projects/tp1/rules' && m === 'GET') return RULES;
+    if (p === '/api/projects/tp1/rules' && m === 'POST' && REJECT && body.all.some((x) => x.type === 'file.parent_ref.type')) { const e = new Error('Http failure response for rules: 422 OK'); e.status = 422; throw e; }
     if (p === '/api/projects/tp1/rules' && m === 'POST') { const r = { _id: 'r' + (RULES.length + 1), ...body, disabled: true }; RULES.push(r); return { _id: r._id }; }
     if (p.startsWith('/api/projects/tp1/rules/') && m === 'PUT') { RULES.find((r) => r._id === p.split('/').pop()).disabled = body.disabled; return {}; }
     if (p === '/api/projects/tp1' && m === 'GET') return { files: [{ name: (window.__calls.find((c) => c[0] === 'upload' && /install-\\\\d+\\\\.json$/.test(c[2])) || [])[2], info: { gear_discovery_install: { ok: true, results: [{ name: 'file-classifier', status: 'installed' }, { name: 'total-segmentator', status: 'installed' }] } } }] };
@@ -44,9 +47,9 @@ const EX = JSON.stringify([['file-classifier', '0.10.1'], ['total-segmentator', 
   const aj = c.find((x) => x[0] === 'addJob');
   ok(aj && aj[1].gear_id === 'gfc' && aj[1].inputs.curator.id === 'tp1', 'File Curator install job on the test project');
   const req = c.filter((x) => x[0] === 'upload').map((x) => x[2]); ok(req.includes('admin-console-gear-installer.py'), 'installer uploaded: ' + req.join(', '));
-  const posts = c.filter((x) => x[0] === 'POST' && x[1] === '/api/projects/tp1/rules').map((x) => x[2]);
+  const posts = c.filter((x) => x[0] === 'POST' && x[1] === '/api/projects/tp1/rules').map((x) => x[2]).filter((r) => !REJECT || r.all[0].type !== 'file.parent_ref.type');
   ok(posts.length === 2, 'rules POSTed for installed picks (classifier, totalseg): ' + posts.map((r) => r.name).join(', '));
-  ok(posts.every((r) => r.all[0].type === 'file.parent_ref.type' && !('disabled' in r)), 'rules acquisition-scoped, no disabled field in POST');
+  ok(posts.every((r) => (REJECT ? r.all[0].type !== 'file.parent_ref.type' : r.all[0].type === 'file.parent_ref.type') && !('disabled' in r) && !('config' in r)), REJECT ? 'refused acquisition condition: fell back to the next rule shape' : 'rules acquisition-scoped, no disabled/config field in POST');
   const puts = c.filter((x) => x[0] === 'PUT' && /rules\//.test(x[1]));
   ok(puts.some((x) => x[1].endsWith('/r0')), 'existing disabled importer rule switched on');
   ok(puts.length >= 3, 'new rules switched on (' + puts.length + ' PUTs)');

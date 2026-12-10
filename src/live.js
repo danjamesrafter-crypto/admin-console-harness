@@ -228,10 +228,27 @@ export async function installGears(ext, api, { pid, gears, installed, by, onStat
 }
 
 // The rule for one catalog gear, matching the site standard (acquisition files only, medium priority).
-function ruleFor(c, doc) {
+// Core's rule schema varies by release, so try the full rule first, then narrower-schema variants that
+// never widen what triggers it more than dropping the acquisition-only and modality conditions.
+function ruleFor(c, doc, variant = 0) {
   const k = (t) => ({ type: t[0], value: t[1], regex: !!t[2] });
-  return { name: `${c.label} (Admin Console)`, gear_id: doc._id, all: [k(['file.parent_ref.type', 'acquisition']), ...c.rule.all.map(k)], any: (c.rule.any || []).map(k), not: [],
-    auto_update: !!c.rule.auto_update, priority: 'medium', config: {} };
+  const all = c.rule.all.map(k); const any = (c.rule.any || []).map(k);
+  const base = { name: `${c.label} (Admin Console)`, gear_id: doc._id, not: [], auto_update: !!c.rule.auto_update, priority: 'medium', fixed_inputs: [] };
+  if (variant === 0) return { ...base, all: [k(['file.parent_ref.type', 'acquisition']), ...all], any };
+  if (variant === 1) return { ...base, all, any };
+  return { ...base, all: [...all, ...(any.length === 1 ? any : [])], any: [] };
+}
+export const RULE_VARIANTS = ['acquisition files only', 'any container', 'modality as a single condition'];
+export const errDetail = (e) => { try { return JSON.stringify(e, Object.getOwnPropertyNames(e || {})).slice(0, 500); } catch (x) { return String(e); } };
+
+async function postRule(api, pid, c, doc) {
+  let last;
+  for (let v = 0; v < RULE_VARIANTS.length; v++) {
+    const body = ruleFor(c, doc, v);
+    try { const r = await api('POST', `/api/projects/${pid}/rules`, undefined, body); if (v) note(`rule ${c.label}: saved as "${RULE_VARIANTS[v]}" after variant ${v - 1} was refused`); return { id: r?._id || r, variant: v }; }
+    catch (e) { last = e; note(`rule ${c.label} variant ${v} refused: ${errText(e)} · detail ${errDetail(e)} · sent ${JSON.stringify(body)}`); if (!/422|400/.test(errText(e) + errDetail(e))) break; }
+  }
+  throw last;
 }
 
 // Idempotent: installs missing Exchange gears, then makes sure each picked gear has an enabled rule in the project.
@@ -262,11 +279,11 @@ export async function applySetup(ext, api, { pid, picks, catalog, installed, by,
     const ex = have.find((r) => r.gear_id === doc._id || r.name === `${c.label} (Admin Console)` || installed.find((g) => g._id === r.gear_id)?.name === c.name);
     try {
       let id = ex?._id;
-      if (!ex) { const r = await api('POST', `/api/projects/${pid}/rules`, undefined, ruleFor(c, doc)); id = r?._id || r; report.rules.push(c.label); }
+      if (!ex) { const r = await postRule(api, pid, c, doc); id = r.id; report.rules.push(c.label); if (r.variant) report.widened = [...(report.widened || []), [c.label, RULE_VARIANTS[r.variant]]]; }
       if (!ex || ex.disabled) { await api('PUT', `/api/projects/${pid}/rules/${id}`, undefined, { disabled: false }); report.enabled.push(c.label); }
     } catch (e) {
       report.skipped.push([c.label, 'rule failed: ' + errText(e).slice(0, 160)]);
-      note(`rule ${c.label} failed: ${errText(e)} · sent ${JSON.stringify(ruleFor(c, doc))}`);
+      note(`rule ${c.label} failed: ${errText(e)}`);
       if (!report.sample && have[0]) { report.sample = true; note('existing rule shape: ' + JSON.stringify(have[0]).slice(0, 600)); }
     }
   }

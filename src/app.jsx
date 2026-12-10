@@ -1171,6 +1171,7 @@ function ApplyRun({ site, pid, onDone }) {
     {rep && <div className="ac-col" style={{ gap: 6 }}>
       {rep.installed.length > 0 && <Typography variant="p4"><b>Installed:</b> {rep.installed.join(', ')}</Typography>}
       <Typography variant="p4"><b>Rules added:</b> {rep.rules.join(', ') || 'none needed'}. <b>Switched on:</b> {rep.enabled.join(', ') || 'none needed'}.</Typography>
+      {rep.widened?.length > 0 && <Typography variant="p4" color="muted"><b>Broader rule:</b> {rep.widened.map(([l, how]) => `${l} (${how}; this site refused the narrower rule)`).join('; ')}.</Typography>}
       {rep.skipped.length > 0 && <Typography variant="p4" color="muted"><b>Not set up:</b> {rep.skipped.map(([l, why]) => `${l} (${why})`).join('; ')}.</Typography>}
       <Typography variant="p4" color="muted">De-ID profiles, scanners and apps are still simulated in this version; the intended de-ID profile is recorded on the project.</Typography>
     </div>}
