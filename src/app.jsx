@@ -18,7 +18,7 @@ function liveState(d, prog = loadProgress()) {
   const base = makeState('new');
   const gearPrefs = prog.gearPrefs || {};
   return { ...base, ...prog, groups: d.groups, users: d.users, tags: d.tags, features: { ...base.features, ...Object.fromEntries(Object.entries(d.features).filter(([, v]) => v != null)) },
-    gears: [...d.gears, ...(prog.gearPicks || []).filter((k) => !d.gears.some((g) => g.k === k)).map((k) => ({ k, who: 'Admins And Data Managers', rules: true, pending: true }))].map((g) => ({ ...g, ...(gearPrefs[g.k] || {}) })), skipped: prog.skipped || {}, assigned: prog.assigned || {}, support: prog.support || {}, live: true };
+    gears: [...d.gears, ...(prog.gearPicks || Object.keys(prog.gearPrefs || {})).filter((k) => !d.gears.some((g) => g.k === k)).map((k) => ({ k, who: 'Admins And Data Managers', rules: true, pending: true }))].map((g) => ({ ...g, ...(gearPrefs[g.k] || {}) })), skipped: prog.skipped || {}, assigned: prog.assigned || {}, support: prog.support || {}, live: true };
 }
 
 const APP = { name: 'Admin Console', version: __VERSION__, built: __BUILT__, commit: __COMMIT__ };
@@ -1139,13 +1139,15 @@ const JOB_ORDER = ['fmi', 'classifier', 'thumbs', 'dicomqc', 'dcm2niix', 'totals
 const installedGears = (site) => GEAR_CATALOG.filter((g) => site.gears.some((x) => x.k === g.k));
 const coreUrl = (tp) => `${LIVE ? siteOrigin() : 'https://' + SITE.host}/#/projects/${tp.id}/sessions`;
 // Live: install missing picked gears, then make sure each has an enabled rule in the project, then record the setup.
+// What the admin picked in the Gears step (1.0.x saved only gearPrefs); before any pick, the installed catalog gears.
+const pickedGears = (s) => (s.gearPicks?.length ? s.gearPicks : Object.keys(s.gearPrefs || {}).length ? Object.keys(s.gearPrefs) : s.gears.filter((g) => g.live).map((g) => g.k)).filter((k) => (s.gearPrefs?.[k]?.rules) !== false);
 function ApplyRun({ site, pid, onDone }) {
   const [st, setSt] = useState({ install: 'todo', rules: 'todo', info: 'todo' });
   const [msg, setMsg] = useState('');
   const [rep, setRep] = useState(null);
   const [err, setErr] = useState(null);
-  const picks = site.gears.filter((g) => g.rules !== false).map((g) => g.k);
-  const needInstall = site.gears.some((g) => g.pending);
+  const picks = pickedGears(site);
+  const needInstall = picks.some((k) => !site.gears.some((g) => g.k === k && g.live));
   useEffect(() => { let off = false; (async () => {
     try {
       const r = await applySetup(LIVE.ext, LIVE.api, { pid, picks, catalog: GEAR_CATALOG, installed: [...LIVE.data.installed], by: `admin-console/${APP.version}`,
