@@ -22,7 +22,10 @@ function loadScript(src) {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
 }
 const timeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${what} timed out after ${ms / 1000}s`)), ms))]);
-export const errText = (e) => String(e?.message || e?.detail || e?.reason || e);
+export const errText = (e) => {
+  const b = e?.error; const inner = b && (b.message || b.detail || (typeof b === 'string' ? b : JSON.stringify(b)));
+  return String(inner ? `${e?.status ? e.status + ' ' : ''}${inner}`.slice(0, 400) : e?.message || e?.detail || e?.reason || e);
+};
 
 export async function connect() {
   if (!window.Flywheel) await loadScript(SDK_URL);
@@ -261,7 +264,11 @@ export async function applySetup(ext, api, { pid, picks, catalog, installed, by,
       let id = ex?._id;
       if (!ex) { const r = await api('POST', `/api/projects/${pid}/rules`, undefined, ruleFor(c, doc)); id = r?._id || r; report.rules.push(c.label); }
       if (!ex || ex.disabled) { await api('PUT', `/api/projects/${pid}/rules/${id}`, undefined, { disabled: false }); report.enabled.push(c.label); }
-    } catch (e) { report.skipped.push([c.label, 'rule failed: ' + errText(e).slice(0, 100)]); }
+    } catch (e) {
+      report.skipped.push([c.label, 'rule failed: ' + errText(e).slice(0, 160)]);
+      note(`rule ${c.label} failed: ${errText(e)} · sent ${JSON.stringify(ruleFor(c, doc))}`);
+      if (!report.sample && have[0]) { report.sample = true; note('existing rule shape: ' + JSON.stringify(have[0]).slice(0, 600)); }
+    }
   }
   onStep('rules', 'done');
   note(`apply setup to ${pid}: installed ${report.installed.length}, rules ${report.rules.length}, enabled ${report.enabled.length}, skipped ${report.skipped.length}`);
