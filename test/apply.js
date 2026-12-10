@@ -5,7 +5,7 @@ const stub = `
 const REJECT = ${REJECT};
 window.__calls = [];
 const G = [{ _id: 'g1', gear: { name: 'file-metadata-importer', version: '1.5.4' } }, { _id: 'gfc', gear: { name: 'file-curator', version: '1.0.7' } }];
-const RULES = [{ _id: 'r0', name: 'File Metadata Importer', gear_id: 'g1', disabled: true }];
+const RULES = [{ _id: 'r0', name: 'File Metadata Importer', gear_id: 'g1', disabled: true, role_id: 'ro1' }];
 let jobPolls = 0;
 window.Flywheel = { initExtension: async () => ({
   user: { id: 'dan@example.com', firstname: 'Dan', lastname: 'R', roles: ['site_admin'] }, container: { _id: 'p0', container_type: 'project' },
@@ -49,7 +49,7 @@ const EX = JSON.stringify([['file-classifier', '0.10.1'], ['total-segmentator', 
   const req = c.filter((x) => x[0] === 'upload').map((x) => x[2]); ok(req.includes('admin-console-gear-installer.py'), 'installer uploaded: ' + req.join(', '));
   const posts = c.filter((x) => x[0] === 'POST' && x[1] === '/api/projects/tp1/rules').map((x) => x[2]).filter((r) => !REJECT || r.all[0].type !== 'file.parent_ref.type');
   ok(posts.length === 2, 'rules POSTed for installed picks (classifier, totalseg): ' + posts.map((r) => r.name).join(', '));
-  ok(posts.every((r) => (REJECT ? r.all[0].type !== 'file.parent_ref.type' : r.all[0].type === 'file.parent_ref.type') && !('disabled' in r) && !('config' in r)), REJECT ? 'refused acquisition condition: fell back to the next rule shape' : 'rules acquisition-scoped, no disabled/config field in POST');
+  ok(posts.every((r) => (REJECT ? r.all[0].type !== 'file.parent_ref.type' : r.all[0].type === 'file.parent_ref.type') && !('disabled' in r) && !('config' in r) && r.role_id === 'ro1'), REJECT ? 'refused acquisition condition: fell back to the next rule shape' : 'rules acquisition-scoped, no disabled/config field in POST');
   const puts = c.filter((x) => x[0] === 'PUT' && /rules\//.test(x[1]));
   ok(puts.some((x) => x[1].endsWith('/r0')), 'existing disabled importer rule switched on');
   ok(puts.length >= 3, 'new rules switched on (' + puts.length + ' PUTs)');

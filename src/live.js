@@ -230,21 +230,21 @@ export async function installGears(ext, api, { pid, gears, installed, by, onStat
 // The rule for one catalog gear, matching the site standard (acquisition files only, medium priority).
 // Core's rule schema varies by release, so try the full rule first, then narrower-schema variants that
 // never widen what triggers it more than dropping the acquisition-only and modality conditions.
-function ruleFor(c, doc, variant = 0) {
+function ruleFor(c, doc, variant = 0, roleId) {
   const k = (t) => ({ type: t[0], value: t[1], regex: !!t[2] });
   const all = c.rule.all.map(k); const any = (c.rule.any || []).map(k);
-  const base = { name: `${c.label} (Admin Console)`, gear_id: doc._id, not: [], auto_update: !!c.rule.auto_update, priority: 'medium', fixed_inputs: [] };
+  const base = { name: `${c.label} (Admin Console)`, gear_id: doc._id, not: [], auto_update: !!c.rule.auto_update, priority: 'medium', fixed_inputs: [], ...(roleId ? { role_id: roleId } : {}) };
   if (variant === 0) return { ...base, all: [k(['file.parent_ref.type', 'acquisition']), ...all], any };
   if (variant === 1) return { ...base, all, any };
   return { ...base, all: [...all, ...(any.length === 1 ? any : [])], any: [] };
 }
 export const RULE_VARIANTS = ['acquisition files only', 'any container', 'modality as a single condition'];
-export const errDetail = (e) => { try { return JSON.stringify(e, Object.getOwnPropertyNames(e || {})).slice(0, 500); } catch (x) { return String(e); } };
+export const errDetail = (e) => { try { return JSON.stringify(e, Object.getOwnPropertyNames(e || {}).filter((k) => k !== 'stack')).slice(0, 500); } catch (x) { return String(e); } };
 
-async function postRule(api, pid, c, doc) {
+async function postRule(api, pid, c, doc, roleId) {
   let last;
   for (let v = 0; v < RULE_VARIANTS.length; v++) {
-    const body = ruleFor(c, doc, v);
+    const body = ruleFor(c, doc, v, roleId);
     try { const r = await api('POST', `/api/projects/${pid}/rules`, undefined, body); if (v) note(`rule ${c.label}: saved as "${RULE_VARIANTS[v]}" after variant ${v - 1} was refused`); return { id: r?._id || r, variant: v }; }
     catch (e) { last = e; note(`rule ${c.label} variant ${v} refused: ${errText(e)} · detail ${errDetail(e)} · sent ${JSON.stringify(body)}`); if (!/422|400/.test(errText(e) + errDetail(e))) break; }
   }
@@ -273,13 +273,17 @@ export async function applySetup(ext, api, { pid, picks, catalog, installed, by,
   }
   onStep('rules', 'running');
   const have = rows(await api('GET', `/api/projects/${pid}/rules`));
+  // Core needs the role a rule's jobs run as (site standard: read-only). Copy it from an existing rule, else look it up.
+  let roleId = have.find((r) => r.role_id)?.role_id;
+  if (!roleId) roleId = rows(await api('GET', '/api/roles').catch(() => [])).find((r) => /read.?only/i.test(r.label || r.name || ''))?._id;
+  note(`rules: ${have.length} existing (keys ${Object.keys(have[0] || {}).join(',')}), run-as role ${roleId || 'none found'}`);
   for (const c of chosen) {
     const doc = byName(c.name); if (!doc) continue;
     if (!c.rule) { report.skipped.push([c.label, c.ruleNote || 'runs on demand, no rule']); continue; }
     const ex = have.find((r) => r.gear_id === doc._id || r.name === `${c.label} (Admin Console)` || installed.find((g) => g._id === r.gear_id)?.name === c.name);
     try {
       let id = ex?._id;
-      if (!ex) { const r = await postRule(api, pid, c, doc); id = r.id; report.rules.push(c.label); if (r.variant) report.widened = [...(report.widened || []), [c.label, RULE_VARIANTS[r.variant]]]; }
+      if (!ex) { const r = await postRule(api, pid, c, doc, roleId); id = r.id; report.rules.push(c.label); if (r.variant) report.widened = [...(report.widened || []), [c.label, RULE_VARIANTS[r.variant]]]; }
       if (!ex || ex.disabled) { await api('PUT', `/api/projects/${pid}/rules/${id}`, undefined, { disabled: false }); report.enabled.push(c.label); }
     } catch (e) {
       report.skipped.push([c.label, 'rule failed: ' + errText(e).slice(0, 160)]);
