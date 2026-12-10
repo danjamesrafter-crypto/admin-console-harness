@@ -1225,7 +1225,7 @@ function App() {
   const [dark, setDark] = useState(false);
   const [mode, setMode] = useState((location.search.match(/mode=(fermi|ui)/) || [])[1] || 'ui');
   const [toasts, setToasts] = useState([]);
-  useEffect(() => { document.documentElement.className = dark ? 'vision-dark' : 'vision-light'; document.documentElement.dataset.mode = dark ? 'dark' : 'light'; }, [dark]);
+  useEffect(() => { { const c = document.documentElement.classList; c.toggle('vision-dark', dark); c.toggle('vision-light', !dark); } document.documentElement.dataset.mode = dark ? 'dark' : 'light'; }, [dark]);
   const toast = (title, severity = 'success') => { const id = Math.random(); setToasts((t) => [...t, { id, title, severity }]); setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000); };
   const changeKind = (k) => { setKind(k); setSite(k === 'live' ? liveState(LIVE.data) : makeState(k)); };
   // Re-read the site after a live write; keep this browser's setup answers.
@@ -1329,7 +1329,7 @@ function App() {
         })}
         <NavbarSpacer />
         <NavbarDivider />
-        <NavbarItem value="me" title={viewAs === 'admin' ? 'Dan Admin' : { compliance: 'Priya Nair', pacs: 'PACS Team', engineer: 'Lee Wong' }[viewAs]} description={OWNERS[viewAs].title} avatar={<Avatar size="small" content="initial" initial={viewAs === 'admin' ? 'D' : viewAs === 'compliance' ? 'P' : viewAs === 'pacs' ? 'S' : 'L'} color="secondary" />} />
+        <NavbarItem value="me" title={viewAs === 'admin' ? (live ? `${ME.firstname} ${ME.lastname}`.trim() || ME._id : 'Dan Admin') : { compliance: 'Priya Nair', pacs: 'PACS Team', engineer: 'Lee Wong' }[viewAs]} description={OWNERS[viewAs].title} avatar={<Avatar size="small" content="initial" initial={viewAs === 'admin' ? ((live && ME.firstname?.[0]) || 'D') : viewAs === 'compliance' ? 'P' : viewAs === 'pacs' ? 'S' : 'L'} color="secondary" />} />
       </Navbar>
       <div className="ac-main">
         <div className="ac-top">
@@ -1375,7 +1375,7 @@ function Splash({ msg, error, onDemo }) {
     </ContextLayout></div>;
 }
 async function boot() {
-  document.documentElement.className = 'vision-light';
+  document.documentElement.classList.remove('vision-dark'); document.documentElement.classList.add('vision-light');
   const root = ReactDOM.createRoot(document.getElementById('root'));
   const showDemo = () => { LIVE = null; root.render(<App />); };
   const wantLive = /\.github\.io$/.test(location.hostname) || /[?&]live\b/.test(location.search);
@@ -1390,6 +1390,10 @@ async function boot() {
     root.render(<Splash msg="Reading groups, people and gears..." />);
     const data = await loadLive(api, ext.user);
     LIVE = { ext, api, user: ext.user, data, host };
+    // Show the real site and person instead of the demo's fictional ones.
+    SITE.name = host.split('.')[0]; SITE.host = host;
+    const u = ext.user || {};
+    Object.assign(ME, { _id: u.id || u.email || ME._id, firstname: u.firstname || '', lastname: u.lastname || '' });
     root.render(<App />);
   } catch (e) { root.render(<Splash error={`Could not read this site: ${errText(e)}`} onDemo={showDemo} />); }
 }
