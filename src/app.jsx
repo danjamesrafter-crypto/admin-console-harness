@@ -237,7 +237,7 @@ function PeopleWizard({ site, onClose, done }) {
   const [gid, setGid] = useState(slug(ucOf(site)?.group || ''));
   const [gidTouched, setGidTouched] = useState(false);
   const [emails, setEmails] = useState('');
-  const [access, setAccess] = useState(ucOf(site)?.access || 'dm');
+  const [access, setAccess] = useState(null); // no default role, whatever the use case
   const [roles, setRoles] = useState({});
   const list = [...new Set(emails.split(/[\s,;]+/).filter((e) => /.+@.+\..+/.test(e)))];
   const roleOf = (e) => roles[e] || access;
@@ -248,7 +248,7 @@ function PeopleWizard({ site, onClose, done }) {
   const isNew = gmode === 'new';
   const g = isNew ? { _id: gid, label: gname, projects: [], isNew: true } : groups.find((x) => x._id === gmode);
   const isSiteWide = (k) => k === 'admin' || k === 'engineer';
-  const siteWide = isSiteWide(a.k);
+  const siteWide = !!a && isSiteWide(a.k);
   const gidOk = /^[a-z0-9][a-z0-9-_]{1,31}$/.test(gid) && !groups.some((x) => x._id === gid);
   const projOf = (r) => isSiteWide(r.k) ? r.project : g.projects.length ? `${r.project.replace(', every project in the group', '')} on ${g.projects.join(', ')}, and new projects` : `${r.project.replace(', every project in the group', '')} on every project created in ${g.label || 'the group'}`;
   return <Wizard title="Invite People" icon="add-user" onClose={onClose} finishLabel={`${isNew ? 'Create Group And ' : ''}Send ${list.length || ''} Invite${list.length === 1 ? '' : 's'}`}
@@ -279,10 +279,10 @@ function PeopleWizard({ site, onClose, done }) {
         <div className="ac-tip" style={{ marginTop: 0 }}><Icon name="information-circle" color="slate" size="small" decorative /><span>Just exploring? Use <b>{isNew ? 'Just Create The Group' : 'Skip Inviting For Now'}</b> below. You can invite people any time from People And Access.</span></div>
         <AlertPanel severity="info" title="Signing in with your hospital account?" description="Single sign-on (SAML or OIDC) is set up once by Flywheel Support. You can invite people now and switch them over later." />
       </div> },
-      { t: 'Access', body: <div className="ac-col">
+      { t: 'Access', valid: list.length > 0 && list.every((e) => roleOf(e)), body: <div className="ac-col">
         <Typography variant="h4">What should they be able to do?</Typography>
-        <Typography variant="p4" color="muted">Pick a role for everyone, then change anyone who needs something different. Each role sets the site, group and project roles together, so nobody ends up with a group role that grants nothing.</Typography>
-        <div className="ac-row" style={{ justifyContent: 'space-between' }}><b className="ac-sub">{mixed ? 'Default Role (most people)' : `Role For ${list.length > 1 ? `All ${list.length} People` : 'This Person'}`}</b>{mixed && <Button variant="ghost" size="small" onClick={() => setRoles({})}>Reset Everyone To {a.title}</Button>}</div>
+        <Typography variant="p4" color="muted">Nothing is picked for you. Pick a role for everyone, then change anyone who needs something different. Each role sets the site, group and project roles together, so nobody ends up with a group role that grants nothing.</Typography>
+        <div className="ac-row" style={{ justifyContent: 'space-between' }}><b className="ac-sub">{mixed ? 'Default Role (most people)' : `Role For ${list.length > 1 ? `All ${list.length} People` : 'This Person'}`}</b>{mixed && a && <Button variant="ghost" size="small" onClick={() => setRoles({})}>Reset Everyone To {a.title}</Button>}</div>
         <div role="radiogroup" aria-label="Access" className="ac-radio-grid">
           {ACCESS.map((x) => (
             <div key={x.k} className="ac-hov">
@@ -295,12 +295,13 @@ function PeopleWizard({ site, onClose, done }) {
         {list.length > 1 && <>
           <div className="ac-row" style={{ justifyContent: 'space-between', marginTop: 8 }}><b className="ac-sub">Per Person</b><Typography variant="p4" color="muted">{used.map((x) => `${list.filter((e) => roleOf(e) === x.k).length} ${x.title}`).join(' · ')}</Typography></div>
           <div className="ac-perperson">{list.map((e) => (
-            <div key={e} className={'ac-pp' + (roles[e] && roles[e] !== access ? ' changed' : '')}>
+            <div key={e} className={'ac-pp' + (access && roles[e] && roles[e] !== access ? ' changed' : '')}>
               <Icon name="email" color="slate" size="small" decorative /><span className="ac-pp-e">{e}</span>
-              {roles[e] && roles[e] !== access && <Tag title="Changed" color="primary" />}
-              <Select name={'role-' + e} aria-label={'Role for ' + e} size="compact" width={210} value={roleOf(e)} onChange={(v) => setRoles({ ...roles, [e]: v })}>{ACCESS.map((x) => <SelectItem key={x.k} value={x.k}>{x.title}</SelectItem>)}</Select>
+              {access && roles[e] && roles[e] !== access && <Tag title="Changed" color="primary" />}
+              <Select name={'role-' + e} aria-label={'Role for ' + e} size="compact" width={210} value={roleOf(e) || ''} placeholder="Choose A Role" onChange={(v) => setRoles({ ...roles, [e]: v })}>{ACCESS.map((x) => <SelectItem key={x.k} value={x.k}>{x.title}</SelectItem>)}</Select>
             </div>))}</div>
         </>}
+        {!list.every((e) => roleOf(e)) && <Typography variant="p4" color="muted">Pick a role{list.length > 1 ? ' for everyone, or one per person,' : ''} to continue.</Typography>}
         <div className="ac-tip"><Icon name="information-circle" color="slate" size="small" decorative /><span>Hover a role for what it's for. These cover most sites on day one. Finer control (custom roles, per-project permissions, staffing pools) is in People And Access once you're set up.</span></div>
       </div> },
       { t: 'Review', body: <div className="ac-col">

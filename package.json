@@ -1,6 +1,6 @@
 {
   "name": "admin-console-harness",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "private": true,
   "description": "Admin Console: Flywheel extension-app harness for site setup (people, data in, de-ID, scanners, gears, tags, apps, usage). Contains no data.",
   "devDependencies": {
