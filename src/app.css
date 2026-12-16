@@ -145,6 +145,7 @@ html,body{overflow:hidden}
 .ac-hovcard b{display:block;color:var(--typography-base);font-size:13px;margin-bottom:4px}
 .ac-hovcard ul{margin:0;padding-left:16px}
 .ac-hov:hover .ac-hovcard,.ac-hov:focus-within .ac-hovcard{display:block}
+.ac-radio-grid:hover .ac-hov:not(:hover) .ac-hovcard{display:none}
 .ac-sub{font-size:13px;color:var(--typography-base)}
 .ac-perperson{display:flex;flex-direction:column;border:1px solid var(--separations-border);border-radius:8px;overflow:hidden}
 .ac-pp{display:flex;align-items:center;gap:10px;padding:6px 12px;border-top:1px solid var(--separations-border)}
